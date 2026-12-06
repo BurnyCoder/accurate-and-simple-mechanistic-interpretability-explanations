@@ -11,13 +11,15 @@ import matplotlib
 
 matplotlib.use("Agg")  # headless: figures are written to files, never shown
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 from matplotlib.ticker import FixedLocator, NullFormatter, ScalarFormatter
 import numpy as np
 import pandas as pd
 
 from . import config
 from .analysis import condition_ci
-from .conditions import BUDGET_CONDITIONS, ORDER, SHORT_LABELS as LABELS
+from .conditions import BUDGET_CONDITIONS, ORDER, RULE_ROLE, RULE_SHORT, SCOREBOARD_ORDER, SHORT_LABELS as LABELS
 from .metrics import s_wide
 
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
@@ -73,23 +75,28 @@ def fig_conditions(df, path):
     plt.close(fig)
 
 
-def fig_budget_curves(df, path):
+def draw_budget_curves(ax, df, fontsize=9):
+    """Mean J and S (95% CI bands) against median length of the Exp 2 budgets (Fig. 3, X card)."""
     tok = _budget_tokens(df)
-    fig, ax = plt.subplots(figsize=(6.5, 4))
     for col, color, name in (("j", BLUE, "J (accuracy only)"), ("s", ORANGE, f"S (H = {config.HALF_LIFE_TOKENS:g})")):
         st = [condition_ci(df, col, c) for c in BUDGET_CONDITIONS]
         ax.fill_between(tok, [s["lo"] for s in st], [s["hi"] for s in st], color=color, alpha=0.15, lw=0)
         ax.plot(tok, [s["mean"] for s in st], "-o", color=color, lw=2, ms=6)
         ax.annotate(name, (tok[-1], st[-1]["mean"]), xytext=(6, 0), textcoords="offset points",
-                    color=INK, fontsize=9, va="center")
+                    color=INK, fontsize=fontsize, va="center")
     for t, b in zip(tok, config.BUDGETS):
-        ax.annotate(f"~{b}w", (t, 0), xytext=(0, 4), textcoords="offset points", ha="center", color=MUTED, fontsize=7)
+        ax.annotate(f"~{b}w", (t, 0), xytext=(0, 4), textcoords="offset points", ha="center", color=MUTED, fontsize=fontsize - 2)
     _log_x(ax)
     ax.set_xlabel("median explanation length (o200k tokens), log scale")
     ax.set_ylabel("mean score over latents (95% CI)")
     ax.set_ylim(bottom=0)
-    ax.set_title("Exp 2: same latent, explanations asked to be ~2 … ~40 words", color=INK, fontsize=10)
     _style(ax)
+
+
+def fig_budget_curves(df, path):
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    draw_budget_curves(ax, df)
+    ax.set_title("Exp 2: same latent, explanations asked to be ~2 … ~40 words", color=INK, fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
@@ -157,7 +164,83 @@ def fig_j_vs_length(df, path):
     plt.close(fig)
 
 
-def make_figures(df: pd.DataFrame, numbers: dict, fig_dir) -> None:
+ROLE_COLOR = {"method": ORANGE, "baseline": BLUE, "ablation": AQUA, "control": MUTED}
+
+
+def fig_scoreboard(numbers, path):
+    """Side by side (exploratory): held-out J against median length for the method, baselines, the
+    random control and the H = inf ablation, all on H4's cross-fit halves; dashed = equal S."""
+    rows = numbers["scoreboard"]["rows"]
+    rules = [r for r in SCOREBOARD_ORDER if r in rows]
+    fig, ax = plt.subplots(figsize=(7.5, 4.6))
+    grid_l = np.geomspace(1, 80, 200)
+    for level in (0.1, 0.2, 0.3, 0.4, 0.5):  # iso-S curves at the pre-registered H: J = S * 2^(L/H)
+        ax.plot(grid_l, level * 2 ** (grid_l / config.HALF_LIFE_TOKENS), color=GRID, lw=0.9, ls="--", zorder=0)
+        ax.annotate(f"S={level}", (grid_l[0], level * 2 ** (grid_l[0] / config.HALF_LIFE_TOKENS)), xytext=(2, 2),
+                    textcoords="offset points", fontsize=6, color=MUTED)
+    placed = []  # points already labelled; a rule on (almost) the same point gets its label stacked above
+    for rule in rules:
+        r, color = rows[rule], ROLE_COLOR[RULE_ROLE[rule]]
+        x, j = max(r["median_tokens"], 1), r["j"]
+        ax.errorbar([x], [j["mean"]], yerr=[[j["mean"] - j["lo"]], [j["hi"] - j["mean"]]], fmt="o", color=color,
+                    ms=9 if rule == "argmax_s" else 6, lw=1.5, capsize=0, zorder=3)
+        k = sum(abs(np.log(x / px)) < 0.08 and abs(j["mean"] - py) < 0.02 for px, py in placed)
+        placed.append((x, j["mean"]))
+        left = rule == "argmax_s"  # the method's label goes left, clear of the neighbouring pick-by-J error bar
+        ax.annotate(RULE_SHORT[rule], (x, j["mean"]), xytext=(-8 if left else 7, -3 + 10 * k), textcoords="offset points",
+                    fontsize=7.5, color=INK, ha="right" if left else "left")
+    for role, color in ROLE_COLOR.items():
+        ax.plot([], [], "o", color=color, label=role)
+    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    _log_x(ax, (1, 2, 5, 10, 20, 50))
+    ax.set_xlim(1, 80)
+    ax.set_ylim(-0.1, 0.8)
+    ax.axhline(0, color=MUTED, lw=0.8)
+    ax.set_xlabel("median length of the explanation used (o200k tokens), log scale")
+    ax.set_ylabel("held-out J (mean, 95% CI)")
+    ax.set_title(f"Side by side on H4's cross-fit halves (exploratory); dashed lines = equal S at H = {config.HALF_LIFE_TOKENS:g}",
+                 color=INK, fontsize=9)
+    _style(ax)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
+def fig_example_grid(numbers, path):
+    """The scorer's answer on every test context of the three example latents, against the ground
+    truth: one row per explanation source, one column per context (activating ones first)."""
+    examples = numbers["examples"]
+    fig, axes = plt.subplots(len(examples), 1, figsize=(10, 2.9 * len(examples)), squeeze=False)
+    # Cell values: 0 = correct, 1 = wrong, 2 = no parsable answer; top row = ground truth.
+    cmap = ListedColormap([AQUA, ORANGE, GRID, INK, "#ffffff"])
+    for ax, ex in zip(axes[:, 0], examples):
+        truth = [i.startswith("p") for i in ex["ids"]]
+        grid = [[3 if t else 4 for t in truth]]
+        for e in ex["explanations"]:
+            grid.append([2 if p == "?" else int((p == "1") != t) for p, t in zip(e["preds"], truth)])
+        ax.imshow(np.array(grid), cmap=cmap, vmin=-0.5, vmax=4.5, aspect="auto", interpolation="nearest")
+        ax.set_yticks(range(len(grid)), ["ground truth (black = fires)"] + [LABELS.get(e["condition"], e["label"])
+                                                                          for e in ex["explanations"]], fontsize=7)
+        n_pos = sum(truth)
+        ax.set_xticks([n_pos / 2 - 0.5, n_pos + (len(truth) - n_pos) / 2 - 0.5],
+                      [f"{n_pos} activating test contexts", f"{len(truth) - n_pos} non-activating"], fontsize=8)
+        ax.axvline(n_pos - 0.5, color=INK, lw=1)
+        ax.axhline(0.5, color=INK, lw=1)
+        ax.set_title(f"latent {ex['latent']} ({ex['name']}: {ex['quantile']:.0%} quantile of mean J = {ex['mean_j']:.2f})",
+                     fontsize=9, color=INK, loc="left")
+        ax.tick_params(length=0)
+    handles = [Patch(color=c, label=n) for c, n in ((AQUA, "scorer correct"), (ORANGE, "scorer wrong"),
+                                                                       (GRID, "no parsable answer"))]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=8)
+    fig.suptitle("Inputs → outputs vs ground truth: the detection scorer's answer per test context", color=INK, fontsize=10)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
+def make_figures(df: pd.DataFrame, numbers: dict, fig_dir, summary: bool = False, assets=None) -> None:
+    """Every figure; `summary` (main sample only) adds the architecture diagram, X card, poster and
+    the H-sweep GIF (graphics.py), which quote reliability and pilot numbers the pilot run lacks."""
     fig_dir.mkdir(parents=True, exist_ok=True)
     fig_conditions(df, fig_dir / "fig1_conditions.png")
     fig_j_vs_length(df, fig_dir / "fig2_j_vs_length.png")
@@ -165,3 +248,8 @@ def make_figures(df: pd.DataFrame, numbers: dict, fig_dir) -> None:
         fig_budget_curves(df, fig_dir / "fig3_budget_curves.png")
         fig_h_sweep(df, fig_dir / "fig4_h_sweep.png")
         fig_selection(numbers, fig_dir / "fig5_selection.png")
+        fig_scoreboard(numbers, fig_dir / "fig6_scoreboard.png")
+        fig_example_grid(numbers, fig_dir / "fig7_example_grid.png")
+    if summary:
+        from .graphics import make_summary_graphics
+        make_summary_graphics(df, numbers, fig_dir, *([assets] if assets else []))
