@@ -12,6 +12,8 @@ header-includes:
   - \newunicodechar{≤}{\ensuremath{\leq}}
   - \newunicodechar{≈}{\ensuremath{\approx}}
   - \newunicodechar{∈}{\ensuremath{\in}}
+  - \newunicodechar{✓}{\ensuremath{\checkmark}}
+  - \newunicodechar{✗}{\ensuremath{\times}}
 # Figures stay where they are written: a figure left floating across a longtable made LaTeX drop
 # the text after it ("Overfull \vbox while \output is active"), which lost the Discussion heading.
   - \usepackage{float}
@@ -67,6 +69,8 @@ L is the token count of the stripped explanation under tiktoken's `o200k_base` e
 
 The half-life H is the exchange rate between accuracy and brevity. We pre-registered H = 20 tokens: a 10-token explanation keeps 71% of its J and a 40-token one keeps 25% (Neuronpedia's explanations have a median of 8 tokens). We report a sweep over H.
 
+
+![Pipeline. Data (grey) and existing tools used unchanged (blue) produce explanations and the scorer's yes/no answers; the length factor (orange) turns delphi's $J$ into $S$. Nothing is trained.](../figures/fig0_architecture.png)
 
 **Data.**
 
@@ -182,6 +186,24 @@ The pre-registered analysis uses one random half-split per latent (seed 0). Repe
 
 ![Held-out $J$ and median length of the explanation chosen by each rule.](../figures/fig5_selection.png)
 
+**Side by side (exploratory, post hoc).** To compare the selection rules with fixed sources on one footing, we also score "always use source X" on the same cross-fit halves: its held-out $J$ is the mean of its $J$ on the two halves. Selection by $S$ at $H = \infty$ removes the length factor (ablation). It picks the same explanation as selection by $J$ in 100.0% of selections, because the two can differ only when every candidate has $J \leq 0$. Table 5 and the figure below compare every rule with the method; differences are paired, with 95% bootstrap CIs and two-sided Wilcoxon tests, not corrected for multiplicity.
+
+| rule | role | held-out J [95% CI] | held-out S (H=20) [95% CI] | median tokens | J − method [95% CI] | compared with the method |
+|--------------------|-----------|---------------:|---------------:|-------:|---------------:|--------------------|
+| **pick by S (this method)** | method | 0.612 [0.574, 0.648] | 0.505 [0.471, 0.537] | 5.5 | — | — |
+| pick by J (plain detection) | baseline | 0.642 [0.604, 0.679] | 0.455 [0.422, 0.487] | 9.0 | +0.030 [+0.017, +0.045] | more accurate, longer, lower S |
+| pick by S at H = ∞ (length factor removed) | ablation | 0.642 [0.604, 0.679] | 0.455 [0.422, 0.487] | 9.0 | +0.030 [+0.017, +0.045] | more accurate, longer, lower S |
+| pick the shortest | baseline | 0.466 [0.425, 0.508] | 0.436 [0.400, 0.473] | 2.0 | -0.145 [-0.179, -0.114] | less accurate, shorter, lower S |
+| always top-token baseline | baseline | 0.430 [0.382, 0.477] | 0.366 [0.328, 0.405] | 5.0 | -0.182 [-0.221, -0.144] | less accurate, shorter, lower S |
+| always gpt-4o-mini (Neuronpedia) | baseline | 0.500 [0.453, 0.547] | 0.376 [0.342, 0.410] | 8.0 | -0.112 [-0.145, -0.081] | less accurate, longer, lower S |
+| always Llama-3.1-70B, ~2 words | baseline | 0.465 [0.423, 0.506] | 0.434 [0.398, 0.471] | 2.0 | -0.147 [-0.181, -0.116] | less accurate, shorter, lower S |
+| always Llama-3.1-70B, ~40 words | baseline | 0.578 [0.541, 0.614] | 0.123 [0.115, 0.132] | 45.0 | -0.034 [-0.059, -0.010] | less accurate, longer, lower S |
+| always random-explanation control | control | -0.022 [-0.038, -0.005] | 0.027 [0.021, 0.035] | 8.0 | -0.634 [-0.675, -0.591] | less accurate, longer, lower S |
+
+Table 5: Held-out $J$ and $S$ ($H = 20$) on H4's cross-fit halves for the method, baselines, the random control and the $H = \infty$ ablation (exploratory).
+
+![Held-out $J$ against median length for every rule in Table 5; dashed curves have equal $S$ at $H = 20$.](../figures/fig6_scoreboard.png)
+
 ## 4.5 Reliability and robustness
 
 | second scoring (Spearman) | contexts | latents | expl. | J pooled | S pooled | J within | S within |
@@ -190,7 +212,7 @@ The pre-registered analysis uses one random half-split per latent (seed 0). Repe
 | Llama-3.3-70B scorer | same 50 | 50 | 502 | 0.971 | 0.968 | 0.919 | 0.957 |
 | other half of contexts | disjoint 25/25 | 200 | 1802 | 0.824 | 0.849 | 0.663 | 0.829 |
 
-Table 5: Agreement between two scorings of the same explanations. The two re-scorings (50 latents, all conditions) reuse the same 50 contexts, so they measure only the scorer's own noise. The split-half row compares each explanation's scores on the two disjoint halves of its contexts in the main run (random control excluded), which adds the noise from which contexts were drawn. *Within latent* = Spearman after subtracting each latent's mean, which removes the spread between latents that inflates the pooled values.
+Table 6: Agreement between two scorings of the same explanations. The two re-scorings (50 latents, all conditions) reuse the same 50 contexts, so they measure only the scorer's own noise. The split-half row compares each explanation's scores on the two disjoint halves of its contexts in the main run (random control excluded), which adds the noise from which contexts were drawn. *Within latent* = Spearman after subtracting each latent's mean, which removes the spread between latents that inflates the pooled values.
 
 The scorer is consistent with itself: on the same contexts, a new batch order or a different scorer (Llama-3.3-70B) mostly preserves which explanation of a latent is better (within-latent Spearman of $J$: 0.91 and 0.92). The choice of contexts matters more: across disjoint halves of 25 contexts, the within-latent Spearman of $J$ is 0.66. Single-explanation scores, and so per-latent comparisons, are noisy. Our hypotheses are about means over 200 latents, and their bootstrap CIs include this noise, because each latent's scores come from its own sampled contexts.
 
@@ -217,7 +239,7 @@ Measuring $L$ in words or characters instead of tokens leaves the ranking of exp
 # 6. Limitations
 
 - **One SAE and one scorer family.** GPT-2 small, layer 6, with Llama 70B scorers. The reliability checks cover a second scorer on 50 latents only, and OpenRouter routed that scorer's calls across several providers (see the reliability report).
-- **Short contexts and a small test set.** Contexts are 17 tokens, and each explanation is scored on 50 contexts rather than Paulo et al.'s 100 + 100 (§4.2). Single-explanation scores are therefore noisy: across disjoint halves of the contexts, the within-latent Spearman of $J$ is only 0.66 (Table 5). Our claims are about means over 200 latents.
+- **Short contexts and a small test set.** Contexts are 17 tokens, and each explanation is scored on 50 contexts rather than Paulo et al.'s 100 + 100 (§4.2). Single-explanation scores are therefore noisy: across disjoint halves of the contexts, the within-latent Spearman of $J$ is only 0.66 (Table 6). Our claims are about means over 200 latents.
 - **Strong activations only.** Every test positive reaches at least 10% of its latent's top exported activation (§3). Weak activations, which Paulo et al.'s decile sampling includes, are not tested, so absolute $J$ overstates how well explanations cover a latent's full range.
 - **Possible overlap.** Neuronpedia's explanations were written from top activations. Holding out the 20 strongest contexts reduces but does not remove overlap with our test positives. The Exp 2 explainer saw only those 20 train contexts, none of which is a test context, but 35 of 5000 test positives (0.7%, in 21 latents) share a run of at least 8 consecutive tokens with a train context, i.e. come from the same passage.
 - **Positives and negatives come from different sources.** Positives are Neuronpedia's windows and negatives are our OpenWebText windows. One known difference: 8.3% of positives contain `<|endoftext|>`, against 0% of negatives. We see no sign that the scorer uses it as a cue, and the verdicts hold without those positives (§4.5), but other, unmeasured differences between the two sources may remain.
@@ -282,6 +304,177 @@ The analysis plan was not changed. The $H$ sweep tests are labelled exploratory.
 - **Explainer:** delphi's `DefaultExplainer` prompt (`delphi/explainers/default/prompts.py`), with "Your final explanation (the [EXPLANATION]: line) must be approximately B words long." appended to the last user message.
 
 Every prompt and response is in the run logs (published with the dataset).
+
+# Appendix C: Output examples
+
+Three latents are shown, chosen by a fixed rule: the latents at the 10th, 50th and 90th percentile of mean $J$ over the nine non-random sources (hard, typical, easy; ties go to the lower latent id). The rule was set after the results existed, and single-explanation scores are noisy (§4.5), so the examples illustrate what is scored; they test nothing. Contexts are shown exactly as the explainer and scorer saw them, in Neuronpedia's token format (raw GPT-2 byte-level BPE with `Ġ` shown as a space; a newline appears as `Ċ`, curly quotes as `âĢľ`…`âĢĿ`; [GPT-2's byte encoder](https://github.com/openai/gpt-2/blob/master/src/encoder.py)). For each latent we show the explainer's input (its strongest train contexts, peak token in `<<…>>`), every source's explanation with $L$, $J$, $S$ and $S$ at $H = \infty$ (the ablation), and the scorer's answers against the ground truth. The marks for "picked by" apply H4's rules on all 50 contexts, not cross-fit. The figure below shows the scorer's answer on every test context of the three latents.
+
+![The detection scorer's answer on every test context of the three example latents, per explanation source, against the ground truth.](../figures/fig7_example_grid.png)
+
+## C.1 Hard latent
+
+**Latent 11444** ([Neuronpedia page](https://www.neuronpedia.org/gpt2-small/6-res-jb/11444)): mean J over the nine non-random sources = 0.16, the 10% quantile over latents.
+
+*Input.* The Llama-3.1-70B explainer (Exp 2) saw the latent's 20 strongest contexts (Neuronpedia's explanations were written from Neuronpedia's own top activations). The 5 strongest are shown, with the peak token in `<<…>>` and its activation as a share of the latent's top activation:
+
+1. ` the Mediterranean.ĊĊMasses of<< jelly>>fish are an increasingly common nuisance, not` (1.00)
+2. ` that there may be an unprecedented swarm of<< jelly>>fish heading for Europe. The mau` (0.96)
+3. ` Japanese fishermen.ĊĊMany species of<< jelly>>fish spend the early part of their life` (0.95)
+4. `. Rising ocean temperatures are also favourable to<< jelly>>fish.ĊĊThough some species are` (0.94)
+5. ` to accept that the âĢľdeadly<< jelly>>fish menaceâĢĿ is on the rise` (0.94)
+
+*Outputs.* Every source's explanation, scored on the same 50 test contexts. *Picked by* marks the candidate (of 8) each H4 rule would choose here, judged on all 50 contexts (not the cross-fit H4 numbers).
+
+| source | role | explanation | L | J | S (H=20) | S (H=∞) | picked by |
+|------------------|-----------|----------------------------------------|----:|-----:|--------:|--------:|---------------|
+| random-explanation control | control | references to the number 19, particularly in a historical context | 12 | 0.00 | 0.000 | 0.000 |  |
+| top-token baseline | baseline | the token "jelly" | 6 | 0.16 | 0.130 | 0.160 |  |
+| gpt-3.5-turbo (Neuronpedia) | existing | mentions of jellyfish | 4 | 0.12 | 0.104 | 0.120 |  |
+| gpt-4o-mini (Neuronpedia) | existing | references to jellyfish and their ecological impact | 8 | 0.16 | 0.121 | 0.160 |  |
+| Llama-3.1-70B, ~2 words | Exp 2 | Jellyfish mentions | 4 | 0.16 | 0.139 | 0.160 | max S (method), max J, shortest |
+| Llama-3.1-70B, ~5 words | Exp 2 | Jellyfish as a nuisance. | 7 | 0.16 | 0.126 | 0.160 |  |
+| Llama-3.1-70B, ~10 words | Exp 2 | The term "jellyfish" is frequently mentioned in marine contexts. | 14 | 0.16 | 0.098 | 0.160 |  |
+| Llama-3.1-70B, ~20 words | Exp 2 | The term "jellyfish" is frequently mentioned in the context of marine life and environmental changes. | 20 | 0.16 | 0.080 | 0.160 |  |
+| Llama-3.1-70B, ~40 words | Exp 2 | The term "jelly" consistently appears as part of the compound noun "jellyfish", often in contexts discussing the increasing prevalence, nuisance, and impact of jellyfish on marine ecosystems and human activities, with a focus on environmental and ecological concerns. | 50 | 0.16 | 0.028 | 0.160 |  |
+| Llama-3.1-70B, delphi default prompt | Exp 2 | The word "jelly" consistently appears as part of the compound noun "jellyfish", often in contexts discussing the increasing presence or nuisance of jellyfish in various bodies of water. | 37 | 0.16 | 0.044 | 0.160 |  |
+
+*Ground truth vs the scorer.* 5 activating test contexts (one per activation bin, strongest first) and the first 5 non-activating ones:
+
+- **P1** (fires, 0.84 of top): ` create a positive feedback loop and produce more<< jelly>>fish at the expense of the fish.`
+- **P2** (fires, 0.49 of top): `'s trunk.[9] The bull's<< prob>>oscis is used in producing extraordinarily loud`
+- **P3** (fires, 0.43 of top): ` of the nuclear deal,âĢĿ Mohammad<< Jav>>ad Zarif, IranâĢĻs`
+- **P4** (fires, 0.21 of top): `ently, the Cyber Command is headed by<< Admiral>> Mike Rogers, who is also director of`
+- **P5** (fires, 0.12 of top): ` on the old road from Sonora to<< Milton>>. The driver stopped at the ferry to`
+- **N1** (does not fire): ` clear majority of Americans (averaging 62%) agreed with the government responsibility premise. But`
+- **N2** (does not fire): ` hit threes better than yesterday against Kent. After Bobby Hurley satisfied the deepest desires`
+- **N3** (does not fire): ` whose welfare caseloads have grown during the recession. But it also encouraged the`
+- **N4** (does not fire): ` the planet off orbit.ĊĊIt is even claimed that a fleet of UFOs are`
+- **N5** (does not fire): ` here, along with her husband at that time, Dr. Horace Goggins`
+
+| source | P1 | P2 | P3 | P4 | P5 | N1 | N2 | N3 | N4 | N5 | hit rate | false-alarm rate |
+|------------------------------|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---------:|-----------:|
+| random-explanation control | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.00 | 0.00 |
+| top-token baseline | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| gpt-3.5-turbo (Neuronpedia) | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.12 | 0.00 |
+| gpt-4o-mini (Neuronpedia) | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, ~2 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, ~5 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, ~10 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, ~20 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, ~40 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+| Llama-3.1-70B, delphi default prompt | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.16 | 0.00 |
+
+✓ = the scorer answered correctly, ✗ = wrongly, ? = no parsable answer. Hit and false-alarm rates are over all 25 activating and 25 non-activating test contexts (parsed answers); J = hit rate − false-alarm rate.
+
+## C.2 Typical latent
+
+**Latent 6825** ([Neuronpedia page](https://www.neuronpedia.org/gpt2-small/6-res-jb/6825)): mean J over the nine non-random sources = 0.54, the 50% quantile over latents.
+
+*Input.* The Llama-3.1-70B explainer (Exp 2) saw the latent's 20 strongest contexts (Neuronpedia's explanations were written from Neuronpedia's own top activations). The 5 strongest are shown, with the peak token in `<<…>>` and its activation as a share of the latent's top activation:
+
+1. ` which he accused the United States and Britain<< of>> âĢľyearning for the colonial era` (1.00)
+2. ` also accused President Barack Obama and Senate Democrats<< of>> presiding "over a new normal of flat` (0.98)
+3. `Ŀ and accuses the American Civil Liberties Union<< of>> being âĢľspinelessâĢĿ in` (0.97)
+4. `all on Monday accused the National Security Agency<< of>> providing false information in a fact sheet about` (0.94)
+5. ` accused the deputy leader and several Labour activists<< of>> being 'politically motivated' when they` (0.89)
+
+*Outputs.* Every source's explanation, scored on the same 50 test contexts. *Picked by* marks the candidate (of 8) each H4 rule would choose here, judged on all 50 contexts (not the cross-fit H4 numbers).
+
+| source | role | explanation | L | J | S (H=20) | S (H=∞) | picked by |
+|------------------|-----------|----------------------------------------|----:|-----:|--------:|--------:|---------------|
+| random-explanation control | control | occurrences of the preposition "in" and related prepositions or conjunctions | 16 | 0.12 | 0.069 | 0.120 |  |
+| top-token baseline | baseline | the token "of" | 5 | 0.60 | 0.505 | 0.600 |  |
+| gpt-3.5-turbo (Neuronpedia) | existing | phrases related to accusations | 5 | 0.52 | 0.437 | 0.520 |  |
+| gpt-4o-mini (Neuronpedia) | existing | phrases involving accusations | 4 | 0.52 | 0.453 | 0.520 | max S (method), shortest |
+| Llama-3.1-70B, ~2 words | Exp 2 | Accusation phrase | 4 | 0.48 | 0.418 | 0.480 |  |
+| Llama-3.1-70B, ~5 words | Exp 2 | Accusation phrase "of" something. | 9 | 0.56 | 0.410 | 0.560 | max J |
+| Llama-3.1-70B, ~10 words | Exp 2 | Preposition "of" used in accusatory phrases and statements. | 13 | 0.56 | 0.357 | 0.560 |  |
+| Llama-3.1-70B, ~20 words | Exp 2 | Preposition "of" used to indicate accusation or attribution in formal or political contexts. | 17 | 0.56 | 0.311 | 0.560 |  |
+| Llama-3.1-70B, ~40 words | Exp 2 | The preposition "of" is consistently activated in phrases where an entity is accused or alleged to be responsible for something, often in a formal or official context, indicating a pattern of usage in accusatory language. | 42 | 0.52 | 0.121 | 0.520 |  |
+| Llama-3.1-70B, delphi default prompt | Exp 2 | The preposition "of" is consistently used to indicate the object or subject of an accusation. | 19 | 0.52 | 0.269 | 0.520 |  |
+
+*Ground truth vs the scorer.* 5 activating test contexts (one per activation bin, strongest first) and the first 5 non-activating ones:
+
+- **P1** (fires, 0.82 of top): ` around Kadaris, whose banners accused Republicans<< of>> justifying âĢľethnic cleansingâĢĿ and`
+- **P2** (fires, 0.64 of top): ` after being jailed for falsely accusing her grandfather<< of>> rape in a bid to claim his inheritance`
+- **P3** (fires, 0.55 of top): ` has been accused in courts across the country<< of>> practicing predatory lending against minorities.ĊĊ`
+- **P4** (fires, 0.39 of top): ` went into attack mode, blaming the government<< for>> allowing refugees into the country. Right-`
+- **P5** (fires, 0.23 of top): ` The administration, moreover, stripped the job<< of>> the title âĢľspecial assistant to the`
+- **N1** (does not fire): ` in a western nation and yet fear your own government. But the Canada Revenue AgencyâĢ`
+- **N2** (does not fire): ` nice job getting physical with the freshman.ĊĊ6. Prestwood vs. Aaron`
+- **N3** (does not fire): ` helming the Columbia Pictures film. The trailer sees Greengrass employ a similar tense,`
+- **N4** (does not fire): ` Ma ha commesso un errore: ha portato con sÃ© il`
+- **N5** (does not fire): ` the individual in that motor vehicle.âĢĿĊĊWATCH: Video shows man accused`
+
+| source | P1 | P2 | P3 | P4 | P5 | N1 | N2 | N3 | N4 | N5 | hit rate | false-alarm rate |
+|------------------------------|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---------:|-----------:|
+| random-explanation control | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | 0.44 | 0.32 |
+| top-token baseline | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.76 | 0.16 |
+| gpt-3.5-turbo (Neuronpedia) | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.60 | 0.08 |
+| gpt-4o-mini (Neuronpedia) | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.60 | 0.08 |
+| Llama-3.1-70B, ~2 words | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.56 | 0.08 |
+| Llama-3.1-70B, ~5 words | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.60 | 0.04 |
+| Llama-3.1-70B, ~10 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.64 | 0.08 |
+| Llama-3.1-70B, ~20 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.64 | 0.08 |
+| Llama-3.1-70B, ~40 words | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.56 | 0.04 |
+| Llama-3.1-70B, delphi default prompt | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.56 | 0.04 |
+
+✓ = the scorer answered correctly, ✗ = wrongly, ? = no parsable answer. Hit and false-alarm rates are over all 25 activating and 25 non-activating test contexts (parsed answers); J = hit rate − false-alarm rate.
+
+## C.3 Easy latent
+
+**Latent 16582** ([Neuronpedia page](https://www.neuronpedia.org/gpt2-small/6-res-jb/16582)): mean J over the nine non-random sources = 0.80, the 90% quantile over latents.
+
+*Input.* The Llama-3.1-70B explainer (Exp 2) saw the latent's 20 strongest contexts (Neuronpedia's explanations were written from Neuronpedia's own top activations). The 5 strongest are shown, with the peak token in `<<…>>` and its activation as a share of the latent's top activation:
+
+1. `. âĢľItâĢĻs her<< turn>>,âĢĿ is still the Democratic establishment` (1.00)
+2. ` of #Uruguay waiting for his<< turn>> in a public hospital... That's how` (1.00)
+3. ` Cranston, perhaps most famous for his<< turn>> as high-school-science-te` (0.97)
+4. ` social issue. Now it's others'<< turn>>. I give governments and businesses until the` (0.93)
+5. ` Emry Thomas." She also listed her<< turn>>-ons as "music, men,` (0.89)
+
+*Outputs.* Every source's explanation, scored on the same 50 test contexts. *Picked by* marks the candidate (of 8) each H4 rule would choose here, judged on all 50 contexts (not the cross-fit H4 numbers).
+
+| source | role | explanation | L | J | S (H=20) | S (H=∞) | picked by |
+|------------------|-----------|----------------------------------------|----:|-----:|--------:|--------:|---------------|
+| random-explanation control | control | numerical codes or identifiers related to specific events or statistics | 11 | -0.08 | 0.000 | 0.000 |  |
+| top-token baseline | baseline | the token "turn" | 5 | 0.92 | 0.774 | 0.920 |  |
+| gpt-3.5-turbo (Neuronpedia) | existing | instances of the word "turn" | 7 | 0.92 | 0.722 | 0.920 | max J |
+| gpt-4o-mini (Neuronpedia) | existing | references to the concept of "turns" in various contexts | 12 | 0.88 | 0.581 | 0.880 |  |
+| Llama-3.1-70B, ~2 words | Exp 2 | Sequential turn | 2 | 0.80 | 0.746 | 0.800 | max S (method), shortest |
+| Llama-3.1-70B, ~5 words | Exp 2 | Sequential or rotational order. | 5 | 0.20 | 0.168 | 0.200 |  |
+| Llama-3.1-70B, ~10 words | Exp 2 | The word "turn" indicating a change or shift. | 11 | 0.88 | 0.601 | 0.880 |  |
+| Llama-3.1-70B, ~20 words | Exp 2 | The word "turn" is used to indicate a change, shift, or sequence in various contexts, often implying a transition. | 25 | 0.88 | 0.370 | 0.880 |  |
+| Llama-3.1-70B, ~40 words | Exp 2 | The word "turn" is consistently activated across various contexts, often indicating a change in situation, opportunity, or sequence, and is frequently used in idiomatic expressions, such as "it's someone's turn" or "a turn of events". | 47 | 0.88 | 0.173 | 0.880 |  |
+| Llama-3.1-70B, delphi default prompt | Exp 2 | The word "turn" is consistently activated, often indicating a change in situation, opportunity, or sequence, and is frequently used in idiomatic expressions. | 30 | 0.88 | 0.311 | 0.880 |  |
+
+*Ground truth vs the scorer.* 5 activating test contexts (one per activation bin, strongest first) and the first 5 non-activating ones:
+
+- **P1** (fires, 0.60 of top): `-Based games, each character has a<< turn>>. Turn order is usually decided by initiative`
+- **P2** (fires, 0.47 of top): ` involved in fixing these issues. At every<< turn>>, they were rebuffed by the board`
+- **P3** (fires, 0.41 of top): ` few state campgrounds and a couple little<< turn>>outs where people park RVs. All`
+- **P4** (fires, 0.29 of top): ` economy more than the others."ĊĊ<<Turn>>out stood at 57 percent, according to`
+- **P5** (fires, 0.23 of top): ` Interpol released its stunning debut album,<< Turn>> On The Bright Lights, bursting out of`
+- **N1** (does not fire): ` provided two thirds of the Senators present concur...ĊĊOne of three types of`
+- **N2** (does not fire): ` dented by the discipline with which the GOP put up with the mainstream media and Democrats`
+- **N3** (does not fire): ` life. It is telling that when Constantine built his new eastern capital on seven hills along`
+- **N4** (does not fire): ` simple MapReduce exampleĊĊThe best way to understand MapReduce is to`
+- **N5** (does not fire): `-year-oldâĢĻs representatives Chiel Dekker confirmed the Premier League side`
+
+| source | P1 | P2 | P3 | P4 | P5 | N1 | N2 | N3 | N4 | N5 | hit rate | false-alarm rate |
+|------------------------------|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---------:|-----------:|
+| random-explanation control | ✗ | ✗ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | 0.08 | 0.16 |
+| top-token baseline | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.92 | 0.00 |
+| gpt-3.5-turbo (Neuronpedia) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.92 | 0.00 |
+| gpt-4o-mini (Neuronpedia) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.88 | 0.00 |
+| Llama-3.1-70B, ~2 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.80 | 0.00 |
+| Llama-3.1-70B, ~5 words | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | 0.32 | 0.12 |
+| Llama-3.1-70B, ~10 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.88 | 0.00 |
+| Llama-3.1-70B, ~20 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.88 | 0.00 |
+| Llama-3.1-70B, ~40 words | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.88 | 0.00 |
+| Llama-3.1-70B, delphi default prompt | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 0.88 | 0.00 |
+
+✓ = the scorer answered correctly, ✗ = wrongly, ? = no parsable answer. Hit and false-alarm rates are over all 25 activating and 25 non-activating test contexts (parsed answers); J = hit rate − false-alarm rate.
 
 # AI statement
 

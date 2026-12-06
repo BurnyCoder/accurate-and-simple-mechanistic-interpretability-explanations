@@ -907,6 +907,2449 @@
   "spearman_s": 0.8489621380158783,
   "spearman_s_within": 0.8287470726822304
  },
+ "design": {
+  "n_train": 20,
+  "n_test_pos": 25,
+  "n_test_neg": 25,
+  "n_test": 50,
+  "n_bins": 5,
+  "per_prompt": 5,
+  "budgets": [
+   2,
+   5,
+   10,
+   20,
+   40
+  ],
+  "n_candidates": 8,
+  "h_sweep": [
+   5.0,
+   10.0,
+   20.0,
+   40.0,
+   80.0
+  ],
+  "n_bootstrap": 10000,
+  "n_h4_splits": 20,
+  "h1_random_tol": 0.05,
+  "h4_max_length_ratio": 0.8,
+  "h4_min_length_reduction": 0.19999999999999996,
+  "h4_max_j_loss": 0.05,
+  "alpha": 0.05,
+  "n_main": 200,
+  "n_pilot": 10,
+  "n_reliability": 50,
+  "seed_main": 0,
+  "seed_pilot": 1,
+  "seed_reliability": 2,
+  "shuffle_seed": 42,
+  "retest_shuffle_seed": 43,
+  "seed_analysis": 0,
+  "h_animation": [
+   5.0,
+   160.0
+  ]
+ },
+ "runs": [
+  {
+   "run": "pilot_discarded",
+   "file": "results/pilot_discarded_old_negatives/scores.jsonl",
+   "latents": 10,
+   "explanations": 100,
+   "conditions": 10,
+   "scorer": "llama-3.1-70b-instruct",
+   "shuffle_seed": "42"
+  },
+  {
+   "run": "pilot",
+   "file": "results/pilot/scores.jsonl",
+   "latents": 10,
+   "explanations": 100,
+   "conditions": 10,
+   "scorer": "llama-3.1-70b-instruct",
+   "shuffle_seed": "42"
+  },
+  {
+   "run": "main",
+   "file": "results/main/scores.jsonl",
+   "latents": 200,
+   "explanations": 2002,
+   "conditions": 12,
+   "scorer": "llama-3.1-70b-instruct",
+   "shuffle_seed": "42"
+  },
+  {
+   "run": "retest",
+   "file": "results/main/scores_retest.jsonl",
+   "latents": 50,
+   "explanations": 502,
+   "conditions": 12,
+   "scorer": "llama-3.1-70b-instruct",
+   "shuffle_seed": "43"
+  },
+  {
+   "run": "altscorer",
+   "file": "results/main/scores_altscorer.jsonl",
+   "latents": 50,
+   "explanations": 502,
+   "conditions": 12,
+   "scorer": "llama-3.3-70b-instruct",
+   "shuffle_seed": "42"
+  }
+ ],
+ "scoreboard": {
+  "rows": {
+   "always_gen_b2": {
+    "j": {
+     "mean": 0.4645192307692308,
+     "lo": 0.4228677884615385,
+     "hi": 0.5062664262820513,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.4342428343617803,
+     "lo": 0.39840406438512593,
+     "hi": 0.4707603067837384,
+     "n": 200
+    },
+    "median_tokens": 2.0,
+    "j_minus_method": {
+     "mean": -0.147312499999985,
+     "lo": -0.1805612980768959,
+     "hi": -0.11580608974358501,
+     "n": 200,
+     "p_greater": 0.9999999999999964,
+     "two_sided_p": 7.153092253131967e-15
+    },
+    "s_minus_method": {
+     "mean": -0.070274491759575,
+     "lo": -0.09384514418460499,
+     "hi": -0.048353213165418005,
+     "n": 200,
+     "p_greater": 0.999998949932397,
+     "two_sided_p": 2.1001352059245218e-06
+    }
+   },
+   "always_gen_b40": {
+    "j": {
+     "mean": 0.5777724358974359,
+     "lo": 0.5407836538461539,
+     "hi": 0.6137179487179487,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.12345237324222637,
+     "lo": 0.11539047330076325,
+     "hi": 0.1315971798869189,
+     "n": 200
+    },
+    "median_tokens": 45.0,
+    "j_minus_method": {
+     "mean": -0.0340592948718,
+     "lo": -0.05916081730768113,
+     "hi": -0.009587860576932379,
+     "n": 200,
+     "p_greater": 0.9810883915202174,
+     "two_sided_p": 0.03782321695956518
+    },
+    "s_minus_method": {
+     "mean": -0.38106495287911996,
+     "lo": -0.40853972135641553,
+     "hi": -0.35303572186620985,
+     "n": 200,
+     "p_greater": 1.0,
+     "two_sided_p": 3.0110359085338716e-34
+    }
+   },
+   "always_gpt4omini": {
+    "j": {
+     "mean": 0.4997240675990676,
+     "lo": 0.4530995775058275,
+     "hi": 0.5469879807692307,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.3760328607705249,
+     "lo": 0.34195557772696644,
+     "hi": 0.41047578444276805,
+     "n": 200
+    },
+    "median_tokens": 8.0,
+    "j_minus_method": {
+     "mean": -0.11210766317013998,
+     "lo": -0.14462396925986312,
+     "hi": -0.08061571969694713,
+     "n": 200,
+     "p_greater": 0.9999999882973717,
+     "two_sided_p": 2.340525666868394e-08
+    },
+    "s_minus_method": {
+     "mean": -0.12848446535084002,
+     "lo": -0.1540421459333459,
+     "hi": -0.10428218145806988,
+     "n": 200,
+     "p_greater": 1.0,
+     "two_sided_p": 1.1532262297837888e-19
+    }
+   },
+   "always_random": {
+    "j": {
+     "mean": -0.021794871794871787,
+     "lo": -0.037836939102564096,
+     "hi": -0.005496794871794869,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.027352222177417233,
+     "lo": 0.02071774462597439,
+     "hi": 0.03478905826609286,
+     "n": 200
+    },
+    "median_tokens": 8.0,
+    "j_minus_method": {
+     "mean": -0.633626602564145,
+     "lo": -0.6751981971154241,
+     "hi": -0.5910511217949146,
+     "n": 200,
+     "p_greater": 1.0,
+     "two_sided_p": 3.886404911381965e-34
+    },
+    "s_minus_method": {
+     "mean": -0.477165103943985,
+     "lo": -0.5104699397503308,
+     "hi": -0.4427048385138275,
+     "n": 200,
+     "p_greater": 1.0,
+     "two_sided_p": 3.896574338417436e-34
+    }
+   },
+   "always_top_token": {
+    "j": {
+     "mean": 0.4295673076923077,
+     "lo": 0.3821943108974359,
+     "hi": 0.4767479967948718,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.36630126540497726,
+     "lo": 0.32769813102306267,
+     "hi": 0.4048924476960099,
+     "n": 200
+    },
+    "median_tokens": 5.0,
+    "j_minus_method": {
+     "mean": -0.18226442307694998,
+     "lo": -0.22074695512825437,
+     "hi": -0.14375428685900637,
+     "n": 200,
+     "p_greater": 0.9999999999999979,
+     "two_sided_p": 4.2140529785642e-15
+    },
+    "s_minus_method": {
+     "mean": -0.138216060716335,
+     "lo": -0.1711101304587135,
+     "hi": -0.10551702786332023,
+     "n": 200,
+     "p_greater": 0.9999999999994669,
+     "two_sided_p": 1.0663387657417145e-12
+    }
+   },
+   "argmax_j": {
+    "j": {
+     "mean": 0.642099358974359,
+     "lo": 0.603603766025641,
+     "hi": 0.6792636217948719,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.45502833648076874,
+     "lo": 0.42215892996592397,
+     "hi": 0.48729452491312114,
+     "n": 200
+    },
+    "median_tokens": 9.0,
+    "j_minus_method": {
+     "mean": 0.030267628205120002,
+     "lo": 0.01714899839742725,
+     "hi": 0.04465396634614299,
+     "n": 200,
+     "p_greater": 5.378065784420428e-06,
+     "two_sided_p": 1.0756131568840856e-05
+    },
+    "s_minus_method": {
+     "mean": -0.04948898964055,
+     "lo": -0.06274682095528136,
+     "hi": -0.03671949404774788,
+     "n": 200,
+     "p_greater": 0.9999999999991722,
+     "two_sided_p": 1.6554801306097895e-12
+    }
+   },
+   "argmax_s": {
+    "j": {
+     "mean": 0.6118317307692308,
+     "lo": 0.5735571314102563,
+     "hi": 0.648333733974359,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.504517326121344,
+     "lo": 0.47115449645878443,
+     "hi": 0.5367935836322473,
+     "n": 200
+    },
+    "median_tokens": 5.5
+   },
+   "argmax_s_inf": {
+    "j": {
+     "mean": 0.642099358974359,
+     "lo": 0.603603766025641,
+     "hi": 0.6792636217948719,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.45502833648076874,
+     "lo": 0.42215892996592397,
+     "hi": 0.48729452491312114,
+     "n": 200
+    },
+    "median_tokens": 9.0,
+    "j_minus_method": {
+     "mean": 0.030267628205120002,
+     "lo": 0.01714899839742725,
+     "hi": 0.04465396634614299,
+     "n": 200,
+     "p_greater": 5.378065784420428e-06,
+     "two_sided_p": 1.0756131568840856e-05
+    },
+    "s_minus_method": {
+     "mean": -0.04948898964055,
+     "lo": -0.06274682095528136,
+     "hi": -0.03671949404774788,
+     "n": 200,
+     "p_greater": 0.9999999999991722,
+     "two_sided_p": 1.6554801306097895e-12
+    }
+   },
+   "argmin_l": {
+    "j": {
+     "mean": 0.46649038461538467,
+     "lo": 0.42469471153846156,
+     "hi": 0.508094951923077,
+     "n": 200
+    },
+    "s": {
+     "mean": 0.43602573348986085,
+     "lo": 0.39975400901724634,
+     "hi": 0.4725989756355666,
+     "n": 200
+    },
+    "median_tokens": 2.0,
+    "j_minus_method": {
+     "mean": -0.145341346153835,
+     "lo": -0.17852407852564162,
+     "hi": -0.11413457532049276,
+     "n": 200,
+     "p_greater": 0.9999999999999953,
+     "two_sided_p": 9.344165219647301e-15
+    },
+    "s_minus_method": {
+     "mean": -0.06849159263149501,
+     "lo": -0.09181362988199925,
+     "hi": -0.04682339185857077,
+     "n": 200,
+     "p_greater": 0.9999986645930382,
+     "two_sided_p": 2.670813923500841e-06
+    }
+   }
+  },
+  "ablation_same_pick_as_argmax_j": 1.0,
+  "fixed": [
+   "top_token",
+   "gpt4omini",
+   "gen_b2",
+   "gen_b40",
+   "random"
+  ]
+ },
+ "examples": [
+  {
+   "name": "hard",
+   "quantile": 0.1,
+   "latent": 11444,
+   "mean_j": 0.1555555555555555,
+   "half_life": 20.0,
+   "ids": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16",
+    "p17",
+    "p18",
+    "p19",
+    "p20",
+    "p21",
+    "p22",
+    "p23",
+    "p24",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12",
+    "n13",
+    "n14",
+    "n15",
+    "n16",
+    "n17",
+    "n18",
+    "n19",
+    "n20",
+    "n21",
+    "n22",
+    "n23",
+    "n24"
+   ],
+   "shown": [
+    "p0",
+    "p5",
+    "p10",
+    "p15",
+    "p20",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "train": [
+    {
+     "pre": " the Mediterranean.\u010a\u010aMasses of",
+     "peak": " jelly",
+     "post": "fish are an increasingly common nuisance, not",
+     "act": 1.0
+    },
+    {
+     "pre": " that there may be an unprecedented swarm of",
+     "peak": " jelly",
+     "post": "fish heading for Europe. The mau",
+     "act": 0.9576
+    },
+    {
+     "pre": " Japanese fishermen.\u010a\u010aMany species of",
+     "peak": " jelly",
+     "post": "fish spend the early part of their life",
+     "act": 0.9515
+    },
+    {
+     "pre": ". Rising ocean temperatures are also favourable to",
+     "peak": " jelly",
+     "post": "fish.\u010a\u010aThough some species are",
+     "act": 0.941
+    },
+    {
+     "pre": " to accept that the \u00e2\u0122\u013edeadly",
+     "peak": " jelly",
+     "post": "fish menace\u00e2\u0122\u013f is on the rise",
+     "act": 0.9405
+    }
+   ],
+   "test": [
+    {
+     "id": "p0",
+     "activating": true,
+     "bin": 0,
+     "pre": " create a positive feedback loop and produce more",
+     "peak": " jelly",
+     "post": "fish at the expense of the fish.",
+     "act": 0.8429
+    },
+    {
+     "id": "p1",
+     "activating": true,
+     "bin": 0,
+     "pre": " big to make into a silk purse?",
+     "peak": " Jelly",
+     "post": "fish push out incredibly valuable, and diverse",
+     "act": 0.775
+    },
+    {
+     "id": "p2",
+     "activating": true,
+     "bin": 0,
+     "pre": "t really say the flavor of the almond",
+     "peak": " jelly",
+     "post": " and the Suika Bagel do much",
+     "act": 0.7915
+    },
+    {
+     "id": "p3",
+     "activating": true,
+     "bin": 0,
+     "pre": " some, like herring, compete with",
+     "peak": " jelly",
+     "post": "fish for the same zooplank",
+     "act": 0.8445
+    },
+    {
+     "id": "p4",
+     "activating": true,
+     "bin": 0,
+     "pre": " of the latter.\u010a\u010aAlmond",
+     "peak": " jelly",
+     "post": " is eaten chilled, and the extra moisture",
+     "act": 0.8695
+    },
+    {
+     "id": "p5",
+     "activating": true,
+     "bin": 1,
+     "pre": "'s trunk.[9] The bull's",
+     "peak": " prob",
+     "post": "oscis is used in producing extraordinarily loud",
+     "act": 0.4886
+    },
+    {
+     "id": "p6",
+     "activating": true,
+     "bin": 1,
+     "pre": " a huge fan of the sour gummy",
+     "peak": " worms",
+     "post": " and my secret santa sent me a",
+     "act": 0.4485
+    },
+    {
+     "id": "p7",
+     "activating": true,
+     "bin": 1,
+     "pre": " Abbas Araghchi, Foreign Minister Mohammad",
+     "peak": " Jav",
+     "post": "ad Zarif and Iranian Atomic Energy Organization",
+     "act": 0.4522
+    },
+    {
+     "id": "p8",
+     "activating": true,
+     "bin": 1,
+     "pre": "phant seals take their name from the large",
+     "peak": " prob",
+     "post": "oscis of the adult male (bull",
+     "act": 0.4417
+    },
+    {
+     "id": "p9",
+     "activating": true,
+     "bin": 1,
+     "pre": "8] Females do not have the large",
+     "peak": " prob",
+     "post": "oscis and can be distinguished between species",
+     "act": 0.5337
+    },
+    {
+     "id": "p10",
+     "activating": true,
+     "bin": 2,
+     "pre": " of the nuclear deal,\u00e2\u0122\u013f Mohammad",
+     "peak": " Jav",
+     "post": "ad Zarif, Iran\u00e2\u0122\u013bs",
+     "act": 0.4318
+    },
+    {
+     "id": "p11",
+     "activating": true,
+     "bin": 2,
+     "pre": ".\u010a\u010aA detailed questionnaire sent to",
+     "peak": " Jav",
+     "post": "adekar did not elicit a response till",
+     "act": 0.3718
+    },
+    {
+     "id": "p12",
+     "activating": true,
+     "bin": 2,
+     "pre": "NG Episodes, Why Nemesis bombed,",
+     "peak": " JJ",
+     "post": " Trek & Franchise Future\u010a\u010aIn Part",
+     "act": 0.3883
+    },
+    {
+     "id": "p13",
+     "activating": true,
+     "bin": 2,
+     "pre": "Normally this kind of case winds up in",
+     "peak": " prob",
+     "post": "ate court, but the Karmanos",
+     "act": 0.3917
+    },
+    {
+     "id": "p14",
+     "activating": true,
+     "bin": 2,
+     "pre": " amounts of DNA from lots of the round",
+     "peak": "worm",
+     "post": ", C. elegans. How much",
+     "act": 0.3654
+    },
+    {
+     "id": "p15",
+     "activating": true,
+     "bin": 3,
+     "pre": "ently, the Cyber Command is headed by",
+     "peak": " Admiral",
+     "post": " Mike Rogers, who is also director of",
+     "act": 0.2142
+    },
+    {
+     "id": "p16",
+     "activating": true,
+     "bin": 3,
+     "pre": "Waitin' For The Bus\" and",
+     "peak": " JJ",
+     "post": " Cale's \"Ride Me High",
+     "act": 0.2924
+    },
+    {
+     "id": "p17",
+     "activating": true,
+     "bin": 3,
+     "pre": "t want to open up the can of",
+     "peak": " worms",
+     "post": ", for fear that they\u00e2\u0122\u013bd",
+     "act": 0.2861
+    },
+    {
+     "id": "p18",
+     "activating": true,
+     "bin": 3,
+     "pre": " gouge out eyeballs, tear out",
+     "peak": " intest",
+     "post": "ines and all sorts of other ghast",
+     "act": 0.2918
+    },
+    {
+     "id": "p19",
+     "activating": true,
+     "bin": 3,
+     "pre": " run really takes off: rydou",
+     "peak": " darts",
+     "post": " to the Goodsprings Cemetery, and",
+     "act": 0.245
+    },
+    {
+     "id": "p20",
+     "activating": true,
+     "bin": 4,
+     "pre": " on the old road from Sonora to",
+     "peak": " Milton",
+     "post": ". The driver stopped at the ferry to",
+     "act": 0.1173
+    },
+    {
+     "id": "p21",
+     "activating": true,
+     "bin": 4,
+     "pre": " some reason I just really enjoy throwing smaller",
+     "peak": " yo",
+     "post": "-yos and like how they play",
+     "act": 0.1007
+    },
+    {
+     "id": "p22",
+     "activating": true,
+     "bin": 4,
+     "pre": " has some creative features for its Xbox with",
+     "peak": " Kinect",
+     "post": ", so it\u00e2\u0122\u013bs not entirely",
+     "act": 0.1411
+    },
+    {
+     "id": "p23",
+     "activating": true,
+     "bin": 4,
+     "pre": " whole cake or a couple of packets of",
+     "peak": " biscuits",
+     "post": ". Then I\u00e2\u0122\u013bd be in",
+     "act": 0.1741
+    },
+    {
+     "id": "p24",
+     "activating": true,
+     "bin": 4,
+     "pre": ".\u010a\u010aMORE: Can Your Sm",
+     "peak": "elly",
+     "post": " Shirt Land You a Better First Date?",
+     "act": 0.1141
+    },
+    {
+     "id": "n0",
+     "activating": false,
+     "bin": null,
+     "pre": " clear majority of Americans (averaging 62%) agreed with the government responsibility premise. But",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n1",
+     "activating": false,
+     "bin": null,
+     "pre": " hit threes better than yesterday against Kent. After Bobby Hurley satisfied the deepest desires",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n2",
+     "activating": false,
+     "bin": null,
+     "pre": " whose welfare caseloads have grown during the recession. But it also encouraged the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n3",
+     "activating": false,
+     "bin": null,
+     "pre": " the planet off orbit.\u010a\u010aIt is even claimed that a fleet of UFOs are",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n4",
+     "activating": false,
+     "bin": null,
+     "pre": " here, along with her husband at that time, Dr. Horace Goggins",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n5",
+     "activating": false,
+     "bin": null,
+     "pre": " sharply reducing funding and resources for American diplomacy while channelling a greater share of American",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n6",
+     "activating": false,
+     "bin": null,
+     "pre": " couldn\u00e2\u0122\u013bt be criticised, such as the crackdown on drugs and child-abuse",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n7",
+     "activating": false,
+     "bin": null,
+     "pre": "This focus on change (rather than state) is very significant and is what makes dynamic",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n8",
+     "activating": false,
+     "bin": null,
+     "pre": " prison, ADX in Florence, Colorado. (See Alia Malek\u00e2\u0122\u013b",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n9",
+     "activating": false,
+     "bin": null,
+     "pre": " If the Vegas odds are to be believed, the Dolphins will not finish above .500",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n10",
+     "activating": false,
+     "bin": null,
+     "pre": " gives 2 electrons). Both hydrogen atoms feel like they have 2 valence electrons from their",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n11",
+     "activating": false,
+     "bin": null,
+     "pre": " people\u00e2\u0122\u0136and not just a large database featuring a relatively small number of different faces,",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n12",
+     "activating": false,
+     "bin": null,
+     "pre": " Is The Law Now, while hopefully soon-to-be chief of staff Kellyan",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n13",
+     "activating": false,
+     "bin": null,
+     "pre": "\u010a\u010aPresident Donald Trump in May appointed Staropoli, a former U.S",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n14",
+     "activating": false,
+     "bin": null,
+     "pre": " software, it's becoming increasingly clear the two are very different products. These two markets",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n15",
+     "activating": false,
+     "bin": null,
+     "pre": " since the night of the assault. The father as far as I know it is not",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n16",
+     "activating": false,
+     "bin": null,
+     "pre": " by concussion.\u00e2\u0122\u013f\u010a\u010aKeightley said that research has already found that",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n17",
+     "activating": false,
+     "bin": null,
+     "pre": " faculty affairs and academic policy. \"It's critical for us because we cannot deliver our",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n18",
+     "activating": false,
+     "bin": null,
+     "pre": "\u010a\u010aLast month, 2,000 soldiers and armed federal police were deployed into the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n19",
+     "activating": false,
+     "bin": null,
+     "pre": " will also \"re-investigate\" hires with ties to street gangs.\u010a\u010a",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n20",
+     "activating": false,
+     "bin": null,
+     "pre": " that will serve the twin purposes of humliating and demonizing the state workers Republicans",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n21",
+     "activating": false,
+     "bin": null,
+     "pre": " is believed to be homeless and typically hangs around the South King County area, police said",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n22",
+     "activating": false,
+     "bin": null,
+     "pre": " to succeed as bad as you want to breathe then you\u00e2\u0122\u013bll be succes",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n23",
+     "activating": false,
+     "bin": null,
+     "pre": " just discussed it internally and said, \u00e2\u0122\u013eYou know what, let\u00e2\u0122\u013bs",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n24",
+     "activating": false,
+     "bin": null,
+     "pre": ", that assurance is now gone.\u010a\u010aWhat science needs, he says, is",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    }
+   ],
+   "explanations": [
+    {
+     "condition": "random",
+     "label": "random-explanation control",
+     "role": "control",
+     "explanation": "references to the number 19, particularly in a historical context",
+     "j": 0.0,
+     "n_tokens": 12,
+     "s": 0.0,
+     "s_inf": 0.0,
+     "preds": "00000000000000000000000000000000000000000000000000",
+     "tpr": 0.0,
+     "fpr": 0.0
+    },
+    {
+     "condition": "top_token",
+     "label": "top-token baseline",
+     "role": "baseline",
+     "explanation": "the token \"jelly\"",
+     "j": 0.15999999999999992,
+     "n_tokens": 6,
+     "s": 0.12996038341699762,
+     "s_inf": 0.15999999999999992,
+     "preds": "10111000000000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gpt35",
+     "label": "gpt-3.5-turbo (Neuronpedia)",
+     "role": "existing",
+     "explanation": "mentions of jellyfish",
+     "j": 0.1200000000000001,
+     "n_tokens": 4,
+     "s": 0.10446606759553499,
+     "s_inf": 0.1200000000000001,
+     "preds": "11010000000000000000000000000000000000000000000000",
+     "tpr": 0.12,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gpt4omini",
+     "label": "gpt-4o-mini (Neuronpedia)",
+     "role": "existing",
+     "explanation": "references to jellyfish and their ecological impact",
+     "j": 0.15999999999999992,
+     "n_tokens": 8,
+     "s": 0.12125732532083178,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b2",
+     "label": "Llama-3.1-70B, ~2 words",
+     "role": "Exp 2",
+     "explanation": "Jellyfish mentions",
+     "j": 0.15999999999999992,
+     "n_tokens": 4,
+     "s": 0.13928809012737978,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b5",
+     "label": "Llama-3.1-70B, ~5 words",
+     "role": "Exp 2",
+     "explanation": "Jellyfish as a nuisance.",
+     "j": 0.15999999999999992,
+     "n_tokens": 7,
+     "s": 0.12553345566348006,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b10",
+     "label": "Llama-3.1-70B, ~10 words",
+     "role": "Exp 2",
+     "explanation": "The term \"jellyfish\" is frequently mentioned in marine contexts.",
+     "j": 0.15999999999999992,
+     "n_tokens": 14,
+     "s": 0.09849155306759326,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b20",
+     "label": "Llama-3.1-70B, ~20 words",
+     "role": "Exp 2",
+     "explanation": "The term \"jellyfish\" is frequently mentioned in the context of marine life and environmental changes.",
+     "j": 0.15999999999999992,
+     "n_tokens": 20,
+     "s": 0.07999999999999996,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b40",
+     "label": "Llama-3.1-70B, ~40 words",
+     "role": "Exp 2",
+     "explanation": "The term \"jelly\" consistently appears as part of the compound noun \"jellyfish\", often in contexts discussing the increasing prevalence, nuisance, and impact of jellyfish on marine ecosystems and human activities, with a focus on environmental and ecological concerns.",
+     "j": 0.15999999999999992,
+     "n_tokens": 50,
+     "s": 0.028284271247461888,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_unconstrained",
+     "label": "Llama-3.1-70B, delphi default prompt",
+     "role": "Exp 2",
+     "explanation": "The word \"jelly\" consistently appears as part of the compound noun \"jellyfish\", often in contexts discussing the increasing presence or nuisance of jellyfish in various bodies of water.",
+     "j": 0.15999999999999992,
+     "n_tokens": 37,
+     "s": 0.044382778882713775,
+     "s_inf": 0.15999999999999992,
+     "preds": "11010000010000000000000000000000000000000000000000",
+     "tpr": 0.16,
+     "fpr": 0.0
+    }
+   ],
+   "picks": {
+    "argmax_s": "gen_b2",
+    "argmax_j": "gen_b2",
+    "argmin_l": "gen_b2"
+   }
+  },
+  {
+   "name": "typical",
+   "quantile": 0.5,
+   "latent": 6825,
+   "mean_j": 0.5377777777777778,
+   "half_life": 20.0,
+   "ids": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16",
+    "p17",
+    "p18",
+    "p19",
+    "p20",
+    "p21",
+    "p22",
+    "p23",
+    "p24",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12",
+    "n13",
+    "n14",
+    "n15",
+    "n16",
+    "n17",
+    "n18",
+    "n19",
+    "n20",
+    "n21",
+    "n22",
+    "n23",
+    "n24"
+   ],
+   "shown": [
+    "p0",
+    "p5",
+    "p10",
+    "p15",
+    "p20",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "train": [
+    {
+     "pre": " which he accused the United States and Britain",
+     "peak": " of",
+     "post": " \u00e2\u0122\u013eyearning for the colonial era",
+     "act": 1.0
+    },
+    {
+     "pre": " also accused President Barack Obama and Senate Democrats",
+     "peak": " of",
+     "post": " presiding \"over a new normal of flat",
+     "act": 0.9785
+    },
+    {
+     "pre": "\u013f and accuses the American Civil Liberties Union",
+     "peak": " of",
+     "post": " being \u00e2\u0122\u013espineless\u00e2\u0122\u013f in",
+     "act": 0.967
+    },
+    {
+     "pre": "all on Monday accused the National Security Agency",
+     "peak": " of",
+     "post": " providing false information in a fact sheet about",
+     "act": 0.9394
+    },
+    {
+     "pre": " accused the deputy leader and several Labour activists",
+     "peak": " of",
+     "post": " being 'politically motivated' when they",
+     "act": 0.8931
+    }
+   ],
+   "test": [
+    {
+     "id": "p0",
+     "activating": true,
+     "bin": 0,
+     "pre": " around Kadaris, whose banners accused Republicans",
+     "peak": " of",
+     "post": " justifying \u00e2\u0122\u013eethnic cleansing\u00e2\u0122\u013f and",
+     "act": 0.8232
+    },
+    {
+     "id": "p1",
+     "activating": true,
+     "bin": 0,
+     "pre": "s Joe Scarborough accused the veteran newsman",
+     "peak": " of",
+     "post": " trying to snag his \u00e2\u0122\u013e15 minutes",
+     "act": 0.8311
+    },
+    {
+     "id": "p2",
+     "activating": true,
+     "bin": 0,
+     "pre": "\u010aAlso on Tuesday, Moscow accused Ukraine",
+     "peak": " of",
+     "post": " undermining peace prospects by deliberately increasing its military",
+     "act": 0.8063
+    },
+    {
+     "id": "p3",
+     "activating": true,
+     "bin": 0,
+     "pre": " one of his events who accused Obama",
+     "peak": " of",
+     "post": " being a Muslim foreigner. But he shrugged it",
+     "act": 0.7344
+    },
+    {
+     "id": "p4",
+     "activating": true,
+     "bin": 0,
+     "pre": " at one of his events who accused Obama",
+     "peak": " of",
+     "post": " being a Muslim foreigner. But he shrugged",
+     "act": 0.7344
+    },
+    {
+     "id": "p5",
+     "activating": true,
+     "bin": 1,
+     "pre": " after being jailed for falsely accusing her grandfather",
+     "peak": " of",
+     "post": " rape in a bid to claim his inheritance",
+     "act": 0.6396
+    },
+    {
+     "id": "p6",
+     "activating": true,
+     "bin": 1,
+     "pre": ", major controversy ensued as Muslims accused it",
+     "peak": " of",
+     "post": " blasphemy and mocking their faith. The outrage",
+     "act": 0.5777
+    },
+    {
+     "id": "p7",
+     "activating": true,
+     "bin": 1,
+     "pre": " with minimal input from local elected officials\u00e2\u0122\u0136",
+     "peak": "of",
+     "post": " moving forward with the switchover despite knowing",
+     "act": 0.5719
+    },
+    {
+     "id": "p8",
+     "activating": true,
+     "bin": 1,
+     "pre": ".\u010a\u010aHarold Shirley accused police",
+     "peak": " of",
+     "post": " excessive force and violating his Fourth Amendment right",
+     "act": 0.6762
+    },
+    {
+     "id": "p9",
+     "activating": true,
+     "bin": 1,
+     "pre": " its blog in which Steyn accused Mann",
+     "peak": " of",
+     "post": " fraud. Steyn also quoted a line",
+     "act": 0.605
+    },
+    {
+     "id": "p10",
+     "activating": true,
+     "bin": 2,
+     "pre": " has been accused in courts across the country",
+     "peak": " of",
+     "post": " practicing predatory lending against minorities.\u010a\u010a",
+     "act": 0.5491
+    },
+    {
+     "id": "p11",
+     "activating": true,
+     "bin": 2,
+     "pre": "<|endoftext|>A Palestinian UN worker accused by Israel",
+     "peak": " of",
+     "post": " aiding the Hamas terrorist group was sentenced to",
+     "act": 0.4997
+    },
+    {
+     "id": "p12",
+     "activating": true,
+     "bin": 2,
+     "pre": " Bachmann -- who credited Schlafly",
+     "peak": " with",
+     "post": " ending the Cold War -- as her designated",
+     "act": 0.405
+    },
+    {
+     "id": "p13",
+     "activating": true,
+     "bin": 2,
+     "pre": " legislation protecting religious liberty or stripping the courts",
+     "peak": " of",
+     "post": " their power following the judicial coup d\u00e2\u0122",
+     "act": 0.4021
+    },
+    {
+     "id": "p14",
+     "activating": true,
+     "bin": 2,
+     "pre": " in silly costumes without the world accusing you",
+     "peak": " of",
+     "post": " \"racial insensitivity.\"\u010a\u010aLast",
+     "act": 0.5485
+    },
+    {
+     "id": "p15",
+     "activating": true,
+     "bin": 3,
+     "pre": " went into attack mode, blaming the government",
+     "peak": " for",
+     "post": " allowing refugees into the country. Right-",
+     "act": 0.3921
+    },
+    {
+     "id": "p16",
+     "activating": true,
+     "bin": 3,
+     "pre": "\u010a\u010aGraham credits Robert Bauval",
+     "peak": " with",
+     "post": " the \u00e2\u0122\u013efundament breakthrough Orion correlation",
+     "act": 0.3325
+    },
+    {
+     "id": "p17",
+     "activating": true,
+     "bin": 3,
+     "pre": " the world, was accused on social media",
+     "peak": " of",
+     "post": " putting others in danger for the sake of",
+     "act": 0.3368
+    },
+    {
+     "id": "p18",
+     "activating": true,
+     "bin": 3,
+     "pre": " with gasoline prices, and he blamed Congress",
+     "peak": " for",
+     "post": " blocking previous energy bills that included some of",
+     "act": 0.3537
+    },
+    {
+     "id": "p19",
+     "activating": true,
+     "bin": 3,
+     "pre": "usk has appeared to blame the UK electorate",
+     "peak": " for",
+     "post": " causing \u00e2\u0122\u013eanxiety and uncertainty\u00e2\u0122",
+     "act": 0.2691
+    },
+    {
+     "id": "p20",
+     "activating": true,
+     "bin": 4,
+     "pre": " The administration, moreover, stripped the job",
+     "peak": " of",
+     "post": " the title \u00e2\u0122\u013especial assistant to the",
+     "act": 0.2282
+    },
+    {
+     "id": "p21",
+     "activating": true,
+     "bin": 4,
+     "pre": "ifi books or films does this remind us",
+     "peak": " of",
+     "post": "?<|endoftext|>At Zero Otto Nove,",
+     "act": 0.1341
+    },
+    {
+     "id": "p22",
+     "activating": true,
+     "bin": 4,
+     "pre": " antisemitism, and equating Zionism",
+     "peak": " with",
+     "post": " racism (see also Section III). One",
+     "act": 0.2112
+    },
+    {
+     "id": "p23",
+     "activating": true,
+     "bin": 4,
+     "pre": " Putin's advisers \"might have confused Ukraine",
+     "peak": " with",
+     "post": " Russia where Jewish organisations registered a rise of",
+     "act": 0.1638
+    },
+    {
+     "id": "p24",
+     "activating": true,
+     "bin": 4,
+     "pre": " it's not like you can fault them",
+     "peak": " for",
+     "post": " their distrust. That will be evident in",
+     "act": 0.1402
+    },
+    {
+     "id": "n0",
+     "activating": false,
+     "bin": null,
+     "pre": " in a western nation and yet fear your own government. But the Canada Revenue Agency\u00e2\u0122",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n1",
+     "activating": false,
+     "bin": null,
+     "pre": " nice job getting physical with the freshman.\u010a\u010a6. Prestwood vs. Aaron",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n2",
+     "activating": false,
+     "bin": null,
+     "pre": " helming the Columbia Pictures film. The trailer sees Greengrass employ a similar tense,",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n3",
+     "activating": false,
+     "bin": null,
+     "pre": " Ma ha commesso un errore: ha portato con s\u00c3\u00a9 il",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n4",
+     "activating": false,
+     "bin": null,
+     "pre": " the individual in that motor vehicle.\u00e2\u0122\u013f\u010a\u010aWATCH: Video shows man accused",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n5",
+     "activating": false,
+     "bin": null,
+     "pre": " interested in its investment in Magic Leap.\u010a\u010aMagic Leap likes to define itself by",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n6",
+     "activating": false,
+     "bin": null,
+     "pre": " Selection: Mountainfilm | Seattle International Film Festival\u010a\u010adirtbagmovie.com",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n7",
+     "activating": false,
+     "bin": null,
+     "pre": " 20 rebounds along with a season-high five blocks that neutralized Miami's inside game",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n8",
+     "activating": false,
+     "bin": null,
+     "pre": " a flood, cyclone or bushfire are ignored.\u010a\u010aGDP is not",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n9",
+     "activating": false,
+     "bin": null,
+     "pre": " are lauded for their use of aggressive play calls and exotic blitz packages to force the issue",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n10",
+     "activating": false,
+     "bin": null,
+     "pre": " win out, and a 73.5% chance to win the MAC, so the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n11",
+     "activating": false,
+     "bin": null,
+     "pre": " food production can earn you up to 3m dong.\u010a\u010aAccording to the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n12",
+     "activating": false,
+     "bin": null,
+     "pre": " is evaluating data from the plane\u00e2\u0122\u013bs black boxes, is expected to issue a",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n13",
+     "activating": false,
+     "bin": null,
+     "pre": " turned off it will be turned off, but the suspect doesn't have that right.\"",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n14",
+     "activating": false,
+     "bin": null,
+     "pre": " Justices\u00e2\u0122\u013b personal papers after their retirement, and study of the correlation between the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n15",
+     "activating": false,
+     "bin": null,
+     "pre": " was abandoned three years later; the original sagas were passed on in an oral tradition",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n16",
+     "activating": false,
+     "bin": null,
+     "pre": " 3D printed, may end up taking a lot of inspiration from the millennia of biological",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n17",
+     "activating": false,
+     "bin": null,
+     "pre": " branch of entertainment. It makes it a blood sport. I know politics ain't bean",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n18",
+     "activating": false,
+     "bin": null,
+     "pre": " and Syria, and the group even has a Southeast Asia unit, Katibah N",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n19",
+     "activating": false,
+     "bin": null,
+     "pre": "There was some things that were done that could have been kept quiet. But there was",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n20",
+     "activating": false,
+     "bin": null,
+     "pre": " protections in housing, employment and consumer credit \u00e2\u0122\u0136 without your permission or any way to know",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n21",
+     "activating": false,
+     "bin": null,
+     "pre": " its plans to follow NMFS guidelines and limit unnecessary harassment and harm to marine mammals,",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n22",
+     "activating": false,
+     "bin": null,
+     "pre": "atized versions of the PEOC were featured in the 2009 film G.I.",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n23",
+     "activating": false,
+     "bin": null,
+     "pre": " to encourage bike riding with the African American community?\u010a\u010aI believe it is imperative",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n24",
+     "activating": false,
+     "bin": null,
+     "pre": " will remain at the same width for the foreseeable future.\u010a\u010aThe deep-rim",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    }
+   ],
+   "explanations": [
+    {
+     "condition": "random",
+     "label": "random-explanation control",
+     "role": "control",
+     "explanation": "occurrences of the preposition \"in\" and related prepositions or conjunctions",
+     "j": 0.1200000000000001,
+     "n_tokens": 16,
+     "s": 0.06892190129982215,
+     "s_inf": 0.1200000000000001,
+     "preds": "00000101011100110101000111000110000000001001011100",
+     "tpr": 0.44,
+     "fpr": 0.32
+    },
+    {
+     "condition": "top_token",
+     "label": "top-token baseline",
+     "role": "baseline",
+     "explanation": "the token \"of\"",
+     "j": 0.6000000000000001,
+     "n_tokens": 5,
+     "s": 0.5045378491522288,
+     "s_inf": 0.6000000000000001,
+     "preds": "11111111111101100110110100000000001000010100000100",
+     "tpr": 0.76,
+     "fpr": 0.16
+    },
+    {
+     "condition": "gpt35",
+     "label": "gpt-3.5-turbo (Neuronpedia)",
+     "role": "existing",
+     "explanation": "phrases related to accusations",
+     "j": 0.52,
+     "n_tokens": 5,
+     "s": 0.43726613593193153,
+     "s_inf": 0.52,
+     "preds": "11111110111100110100001000000100000000100000000000",
+     "tpr": 0.6,
+     "fpr": 0.08
+    },
+    {
+     "condition": "gpt4omini",
+     "label": "gpt-4o-mini (Neuronpedia)",
+     "role": "existing",
+     "explanation": "phrases involving accusations",
+     "j": 0.52,
+     "n_tokens": 4,
+     "s": 0.45268629291398454,
+     "s_inf": 0.52,
+     "preds": "11111110111100110100001000000100000000100000000000",
+     "tpr": 0.6,
+     "fpr": 0.08
+    },
+    {
+     "condition": "gen_b2",
+     "label": "Llama-3.1-70B, ~2 words",
+     "role": "Exp 2",
+     "explanation": "Accusation phrase",
+     "j": 0.48,
+     "n_tokens": 4,
+     "s": 0.4178642703821396,
+     "s_inf": 0.48,
+     "preds": "11111110111100110100000000000100000000100000000000",
+     "tpr": 0.56,
+     "fpr": 0.08
+    },
+    {
+     "condition": "gen_b5",
+     "label": "Llama-3.1-70B, ~5 words",
+     "role": "Exp 2",
+     "explanation": "Accusation phrase \"of\" something.",
+     "j": 0.56,
+     "n_tokens": 9,
+     "s": 0.4099439948647752,
+     "s_inf": 0.56,
+     "preds": "11111110111101110100000000000100000000000000000000",
+     "tpr": 0.6,
+     "fpr": 0.04
+    },
+    {
+     "condition": "gen_b10",
+     "label": "Llama-3.1-70B, ~10 words",
+     "role": "Exp 2",
+     "explanation": "Preposition \"of\" used in accusatory phrases and statements.",
+     "j": 0.56,
+     "n_tokens": 13,
+     "s": 0.35687697564939347,
+     "s_inf": 0.56,
+     "preds": "11111110111101110100100000000100000000100000000000",
+     "tpr": 0.64,
+     "fpr": 0.08
+    },
+    {
+     "condition": "gen_b20",
+     "label": "Llama-3.1-70B, ~20 words",
+     "role": "Exp 2",
+     "explanation": "Preposition \"of\" used to indicate accusation or attribution in formal or political contexts.",
+     "j": 0.56,
+     "n_tokens": 17,
+     "s": 0.3106794521789967,
+     "s_inf": 0.56,
+     "preds": "11111110111101110100100000000100000000100000000000",
+     "tpr": 0.64,
+     "fpr": 0.08
+    },
+    {
+     "condition": "gen_b40",
+     "label": "Llama-3.1-70B, ~40 words",
+     "role": "Exp 2",
+     "explanation": "The preposition \"of\" is consistently activated in phrases where an entity is accused or alleged to be responsible for something, often in a formal or official context, indicating a pattern of usage in accusatory language.",
+     "j": 0.52,
+     "n_tokens": 42,
+     "s": 0.12129428889978497,
+     "s_inf": 0.52,
+     "preds": "11111110111100110100000000000100000000000000000000",
+     "tpr": 0.56,
+     "fpr": 0.04
+    },
+    {
+     "condition": "gen_unconstrained",
+     "label": "Llama-3.1-70B, delphi default prompt",
+     "role": "Exp 2",
+     "explanation": "The preposition \"of\" is consistently used to indicate the object or subject of an accusation.",
+     "j": 0.52,
+     "n_tokens": 19,
+     "s": 0.2691688801987582,
+     "s_inf": 0.52,
+     "preds": "11111110111100110100000000000100000000000000000000",
+     "tpr": 0.56,
+     "fpr": 0.04
+    }
+   ],
+   "picks": {
+    "argmax_s": "gpt4omini",
+    "argmax_j": "gen_b5",
+    "argmin_l": "gpt4omini"
+   }
+  },
+  {
+   "name": "easy",
+   "quantile": 0.9,
+   "latent": 16582,
+   "mean_j": 0.8044444444444444,
+   "half_life": 20.0,
+   "ids": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16",
+    "p17",
+    "p18",
+    "p19",
+    "p20",
+    "p21",
+    "p22",
+    "p23",
+    "p24",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12",
+    "n13",
+    "n14",
+    "n15",
+    "n16",
+    "n17",
+    "n18",
+    "n19",
+    "n20",
+    "n21",
+    "n22",
+    "n23",
+    "n24"
+   ],
+   "shown": [
+    "p0",
+    "p5",
+    "p10",
+    "p15",
+    "p20",
+    "n0",
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "train": [
+    {
+     "pre": ". \u00e2\u0122\u013eIt\u00e2\u0122\u013bs her",
+     "peak": " turn",
+     "post": ",\u00e2\u0122\u013f is still the Democratic establishment",
+     "act": 1.0
+    },
+    {
+     "pre": " of #Uruguay waiting for his",
+     "peak": " turn",
+     "post": " in a public hospital... That's how",
+     "act": 0.9999
+    },
+    {
+     "pre": " Cranston, perhaps most famous for his",
+     "peak": " turn",
+     "post": " as high-school-science-te",
+     "act": 0.9676
+    },
+    {
+     "pre": " social issue. Now it's others'",
+     "peak": " turn",
+     "post": ". I give governments and businesses until the",
+     "act": 0.9283
+    },
+    {
+     "pre": " Emry Thomas.\" She also listed her",
+     "peak": " turn",
+     "post": "-ons as \"music, men,",
+     "act": 0.8915
+    }
+   ],
+   "test": [
+    {
+     "id": "p0",
+     "activating": true,
+     "bin": 0,
+     "pre": "-Based games, each character has a",
+     "peak": " turn",
+     "post": ". Turn order is usually decided by initiative",
+     "act": 0.6048
+    },
+    {
+     "id": "p1",
+     "activating": true,
+     "bin": 0,
+     "pre": " loyalists to top posts. The radical",
+     "peak": " turn",
+     "post": " has drawn tens of thousands of Poles to",
+     "act": 0.6571
+    },
+    {
+     "id": "p2",
+     "activating": true,
+     "bin": 0,
+     "pre": ".\u010a\u010aIn one of the few",
+     "peak": " turn",
+     "post": "-of-events that I can ever",
+     "act": 0.6956
+    },
+    {
+     "id": "p3",
+     "activating": true,
+     "bin": 0,
+     "pre": " her blog to share her feelings about the",
+     "peak": " turn",
+     "post": " of events.\u010a\u010aKyle said poker",
+     "act": 0.6785
+    },
+    {
+     "id": "p4",
+     "activating": true,
+     "bin": 0,
+     "pre": " camps since it became a reality around the",
+     "peak": " turn",
+     "post": " of the century.\u010a\u010aOn the",
+     "act": 0.6919
+    },
+    {
+     "id": "p5",
+     "activating": true,
+     "bin": 1,
+     "pre": " involved in fixing these issues. At every",
+     "peak": " turn",
+     "post": ", they were rebuffed by the board",
+     "act": 0.4708
+    },
+    {
+     "id": "p6",
+     "activating": true,
+     "bin": 1,
+     "pre": "\u013f\u010a\u010aBut a more stomach-",
+     "peak": "turn",
+     "post": "ing scourge is the tourist-tram",
+     "act": 0.4967
+    },
+    {
+     "id": "p7",
+     "activating": true,
+     "bin": 1,
+     "pre": ". It had disenfranchised blacks since the",
+     "peak": " turn",
+     "post": " of the century, and imposed legal racial",
+     "act": 0.5751
+    },
+    {
+     "id": "p8",
+     "activating": true,
+     "bin": 1,
+     "pre": " falling, business is being squeezed at every",
+     "peak": " turn",
+     "post": ", and unemployment is stuck at intolerably",
+     "act": 0.5548
+    },
+    {
+     "id": "p9",
+     "activating": true,
+     "bin": 1,
+     "pre": " are afforded high risk maneuvers from the top",
+     "peak": " turn",
+     "post": "buckle. Those never seem to connect",
+     "act": 0.512
+    },
+    {
+     "id": "p10",
+     "activating": true,
+     "bin": 2,
+     "pre": " few state campgrounds and a couple little",
+     "peak": " turn",
+     "post": "outs where people park RVs. All",
+     "act": 0.41
+    },
+    {
+     "id": "p11",
+     "activating": true,
+     "bin": 2,
+     "pre": " Vasquez, 48, made a left",
+     "peak": " turn",
+     "post": " from Giddings Street and struck both",
+     "act": 0.4374
+    },
+    {
+     "id": "p12",
+     "activating": true,
+     "bin": 2,
+     "pre": " sometimes a very fast character can have more",
+     "peak": " turns",
+     "post": " than a slow one. You can see",
+     "act": 0.343
+    },
+    {
+     "id": "p13",
+     "activating": true,
+     "bin": 2,
+     "pre": " making a right- or left- hand",
+     "peak": " turn",
+     "post": ". This is an added layer to our",
+     "act": 0.3427
+    },
+    {
+     "id": "p14",
+     "activating": true,
+     "bin": 2,
+     "pre": " as Batman. Affleck\u00e2\u0122\u013bs",
+     "peak": " turn",
+     "post": " as the Caped Crusader has not been",
+     "act": 0.389
+    },
+    {
+     "id": "p15",
+     "activating": true,
+     "bin": 3,
+     "pre": " economy more than the others.\"\u010a\u010a",
+     "peak": "Turn",
+     "post": "out stood at 57 percent, according to",
+     "act": 0.2893
+    },
+    {
+     "id": "p16",
+     "activating": true,
+     "bin": 3,
+     "pre": ", increasing the load on the protein-",
+     "peak": "turn",
+     "post": "over and DNA-repair components. Parameters",
+     "act": 0.2608
+    },
+    {
+     "id": "p17",
+     "activating": true,
+     "bin": 3,
+     "pre": " romancing, health and nature\" and",
+     "peak": " turn",
+     "post": "offs as \"waiting for something that",
+     "act": 0.334
+    },
+    {
+     "id": "p18",
+     "activating": true,
+     "bin": 3,
+     "pre": " could destabilize Russia and warned against \"",
+     "peak": "turn",
+     "post": "ing the screw\" any further.\u010a",
+     "act": 0.2592
+    },
+    {
+     "id": "p19",
+     "activating": true,
+     "bin": 3,
+     "pre": "\u013eliberal allies\u00e2\u0122\u013f were \u00e2\u0122\u013e",
+     "peak": "turn",
+     "post": "ing on Bernie Sanders after Nevada donny",
+     "act": 0.3132
+    },
+    {
+     "id": "p20",
+     "activating": true,
+     "bin": 4,
+     "pre": " Interpol released its stunning debut album,",
+     "peak": " Turn",
+     "post": " On The Bright Lights, bursting out of",
+     "act": 0.2259
+    },
+    {
+     "id": "p21",
+     "activating": true,
+     "bin": 4,
+     "pre": " But you know there\u00e2\u0122\u013bs no",
+     "peak": " turning",
+     "post": " back.\u010a\u010a\u00e2\u0122<|endoftext|>-day",
+     "act": 0.1739
+    },
+    {
+     "id": "p22",
+     "activating": true,
+     "bin": 4,
+     "pre": " of weathered rock debris; and met",
+     "peak": "amorph",
+     "post": "ism. As a result of these processes",
+     "act": 0.1106
+    },
+    {
+     "id": "p23",
+     "activating": true,
+     "bin": 4,
+     "pre": " for a certain amount of time. In",
+     "peak": " turn",
+     "post": " if if you chase more freedom and opportunities",
+     "act": 0.1251
+    },
+    {
+     "id": "p24",
+     "activating": true,
+     "bin": 4,
+     "pre": ". Rothwell had only used a submission",
+     "peak": " maneuver",
+     "post": " to win one fight in the last eight",
+     "act": 0.1019
+    },
+    {
+     "id": "n0",
+     "activating": false,
+     "bin": null,
+     "pre": " provided two thirds of the Senators present concur...\u010a\u010aOne of three types of",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n1",
+     "activating": false,
+     "bin": null,
+     "pre": " dented by the discipline with which the GOP put up with the mainstream media and Democrats",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n2",
+     "activating": false,
+     "bin": null,
+     "pre": " life. It is telling that when Constantine built his new eastern capital on seven hills along",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n3",
+     "activating": false,
+     "bin": null,
+     "pre": " simple MapReduce example\u010a\u010aThe best way to understand MapReduce is to",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n4",
+     "activating": false,
+     "bin": null,
+     "pre": "-year-old\u00e2\u0122\u013bs representatives Chiel Dekker confirmed the Premier League side",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n5",
+     "activating": false,
+     "bin": null,
+     "pre": " Amazon virtual currency, paying with rewards points, bitcoin, virtual card numbers, and the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n6",
+     "activating": false,
+     "bin": null,
+     "pre": " suggesting rich Asians are forcing \"our kids\" out of school as well housing.\u010a",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n7",
+     "activating": false,
+     "bin": null,
+     "pre": "'t \"the pretty one\" and all the little girls who are, can you try",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n8",
+     "activating": false,
+     "bin": null,
+     "pre": " basics as the two countries\u00e2\u0122\u013b borders were officially reopened after being closed by Venezuela a",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n9",
+     "activating": false,
+     "bin": null,
+     "pre": " protections in housing, employment and consumer credit \u00e2\u0122\u0136 without your permission or any way to know",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n10",
+     "activating": false,
+     "bin": null,
+     "pre": " violate marital norms with impunity and claim residence and maintenance from the husband. Many men and",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n11",
+     "activating": false,
+     "bin": null,
+     "pre": " despise anything Vox or the mainstream would even know about.\u010a\u010aCivic Nationalists",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n12",
+     "activating": false,
+     "bin": null,
+     "pre": " verification power is typically measured in the speed at which a system can perform cryptographic hashes,",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n13",
+     "activating": false,
+     "bin": null,
+     "pre": " in Portland, on the subject of attrition, service, and a unique role for Ecc",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n14",
+     "activating": false,
+     "bin": null,
+     "pre": " these groups by condemning any and all criticism of radical Islam, labeling individuals and groups who",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n15",
+     "activating": false,
+     "bin": null,
+     "pre": "peas simmered in BBQ sauce? Ohhhh baby, check! We usually",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n16",
+     "activating": false,
+     "bin": null,
+     "pre": " published a peer reviewed study that has certainly gotten attention, but perhaps not the attention the",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n17",
+     "activating": false,
+     "bin": null,
+     "pre": " new initiative: Android One. This program will be centered around affordable hardware with essential features",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n18",
+     "activating": false,
+     "bin": null,
+     "pre": " key can range from a simple serial number to several different groups of letters, dashes",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n19",
+     "activating": false,
+     "bin": null,
+     "pre": " invested in gaming: two-thirds (67%) game for more than three hours a",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n20",
+     "activating": false,
+     "bin": null,
+     "pre": " Kings Canyon or Sequoia National Parks.\u010a\u010aTo get here, take highway",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n21",
+     "activating": false,
+     "bin": null,
+     "pre": " resiviour/pump gear and loop the two lines that the pump/res",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n22",
+     "activating": false,
+     "bin": null,
+     "pre": "\u010a\u010aCreation [ edit ]\u010a\u010aOn August 31, 2007 President George W",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n23",
+     "activating": false,
+     "bin": null,
+     "pre": "\u00e2\u0122\u013f\u010a\u010aThe green army had done some good work, he said, but",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    },
+    {
+     "id": "n24",
+     "activating": false,
+     "bin": null,
+     "pre": "\u010a\u010aInitially though, they were unaware of the cause of the itchy marks and",
+     "peak": "",
+     "post": "",
+     "act": 0.0
+    }
+   ],
+   "explanations": [
+    {
+     "condition": "random",
+     "label": "random-explanation control",
+     "role": "control",
+     "explanation": "numerical codes or identifiers related to specific events or statistics",
+     "j": -0.08000000000000007,
+     "n_tokens": 11,
+     "s": 0.0,
+     "s_inf": 0.0,
+     "preds": "00000000000000011000000000000100000000000001100100",
+     "tpr": 0.08,
+     "fpr": 0.16
+    },
+    {
+     "condition": "top_token",
+     "label": "top-token baseline",
+     "role": "baseline",
+     "explanation": "the token \"turn\"",
+     "j": 0.9199999999999999,
+     "n_tokens": 5,
+     "s": 0.7736247020334173,
+     "s_inf": 0.9199999999999999,
+     "preds": "11111111111111111111110100000000000000000000000000",
+     "tpr": 0.92,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gpt35",
+     "label": "gpt-3.5-turbo (Neuronpedia)",
+     "role": "existing",
+     "explanation": "instances of the word \"turn\"",
+     "j": 0.9199999999999999,
+     "n_tokens": 7,
+     "s": 0.7218173700650107,
+     "s_inf": 0.9199999999999999,
+     "preds": "11111111111111111111110100000000000000000000000000",
+     "tpr": 0.92,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gpt4omini",
+     "label": "gpt-4o-mini (Neuronpedia)",
+     "role": "existing",
+     "explanation": "references to the concept of \"turns\" in various contexts",
+     "j": 0.8799999999999999,
+     "n_tokens": 12,
+     "s": 0.5805834807400734,
+     "s_inf": 0.8799999999999999,
+     "preds": "11111111111111110111110100000000000000000000000000",
+     "tpr": 0.88,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b2",
+     "label": "Llama-3.1-70B, ~2 words",
+     "role": "Exp 2",
+     "explanation": "Sequential turn",
+     "j": 0.8,
+     "n_tokens": 2,
+     "s": 0.7464263932294459,
+     "s_inf": 0.8,
+     "preds": "11111101111111110111100100000000000000000000000000",
+     "tpr": 0.8,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b5",
+     "label": "Llama-3.1-70B, ~5 words",
+     "role": "Exp 2",
+     "explanation": "Sequential or rotational order.",
+     "j": 0.19999999999999996,
+     "n_tokens": 5,
+     "s": 0.16817928305074287,
+     "s_inf": 0.19999999999999996,
+     "preds": "10001001000011000100001101000000010000000000001000",
+     "tpr": 0.32,
+     "fpr": 0.12
+    },
+    {
+     "condition": "gen_b10",
+     "label": "Llama-3.1-70B, ~10 words",
+     "role": "Exp 2",
+     "explanation": "The word \"turn\" indicating a change or shift.",
+     "j": 0.8799999999999999,
+     "n_tokens": 11,
+     "s": 0.6010577129719339,
+     "s_inf": 0.8799999999999999,
+     "preds": "11111111111111110111110100000000000000000000000000",
+     "tpr": 0.88,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b20",
+     "label": "Llama-3.1-70B, ~20 words",
+     "role": "Exp 2",
+     "explanation": "The word \"turn\" is used to indicate a change, shift, or sequence in various contexts, often implying a transition.",
+     "j": 0.8799999999999999,
+     "n_tokens": 25,
+     "s": 0.36999442271163435,
+     "s_inf": 0.8799999999999999,
+     "preds": "11111111111111110111110100000000000000000000000000",
+     "tpr": 0.88,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_b40",
+     "label": "Llama-3.1-70B, ~40 words",
+     "role": "Exp 2",
+     "explanation": "The word \"turn\" is consistently activated across various contexts, often indicating a change in situation, opportunity, or sequence, and is frequently used in idiomatic expressions, such as \"it's someone's turn\" or \"a turn of events\".",
+     "j": 0.8799999999999999,
+     "n_tokens": 47,
+     "s": 0.17260850153728513,
+     "s_inf": 0.8799999999999999,
+     "preds": "11111111111111110111110100000000000000000000000000",
+     "tpr": 0.88,
+     "fpr": 0.0
+    },
+    {
+     "condition": "gen_unconstrained",
+     "label": "Llama-3.1-70B, delphi default prompt",
+     "role": "Exp 2",
+     "explanation": "The word \"turn\" is consistently activated, often indicating a change in situation, opportunity, or sequence, and is frequently used in idiomatic expressions.",
+     "j": 0.8799999999999999,
+     "n_tokens": 30,
+     "s": 0.3111269837220809,
+     "s_inf": 0.8799999999999999,
+     "preds": "11111111111111110111110100000000000000000000000000",
+     "tpr": 0.88,
+     "fpr": 0.0
+    }
+   ],
+   "picks": {
+    "argmax_s": "gen_b2",
+    "argmax_j": "gpt35",
+    "argmin_l": "gen_b2"
+   }
+  }
+ ],
  "reliability_retest": {
   "n_explanations": 502,
   "n_latents": 50,

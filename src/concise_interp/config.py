@@ -75,6 +75,7 @@ BUDGETS = (2, 5, 10, 20, 40)
 # --- The length factor (PREREG section 2).
 HALF_LIFE_TOKENS = float(os.getenv("HALF_LIFE_TOKENS", "20"))
 H_SWEEP = (5.0, 10.0, 20.0, 40.0, 80.0, math.inf)
+H_ANIMATION = (5.0, 160.0, 21)  # exploratory GIF (graphics.gif_h_sweep): log grid from, to, frames; then H = inf
 
 # --- Analysis.
 N_BOOTSTRAP = 10_000

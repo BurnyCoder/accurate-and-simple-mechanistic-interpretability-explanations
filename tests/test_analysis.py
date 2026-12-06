@@ -236,3 +236,42 @@ def test_filter_counts_counts_each_eligibility_filter_alone():
     explanations = {1: [{"source": "gpt35"}, {"source": "gpt4omini"}], 2: [{"source": "gpt35"}]}
     counts = {1: (config.MIN_ACTIVATING, 0), 2: (0, config.MIN_ZERO), 3: (config.MIN_ACTIVATING, config.MIN_ZERO)}
     assert filter_counts(explanations, counts) == {"both_llm_explanations": 1, "min_activating": 2, "min_zero_rows": 2}
+
+
+def test_pick_ranks_by_the_rule_and_breaks_ties_by_length_or_accuracy():
+    cands = [{"c": "long", "j": 0.6, "s": 0.2, "n_tokens": 30}, {"c": "short", "j": 0.6, "s": 0.5, "n_tokens": 3},
+             {"c": "tiny", "j": 0.1, "s": 0.1, "n_tokens": 3}]
+    assert hypotheses.pick(cands, "argmax_j")["c"] == "short"  # J tie -> shorter
+    assert hypotheses.pick(cands, "argmax_s")["c"] == "short"
+    assert hypotheses.pick(cands, "argmin_l")["c"] == "short"  # length tie -> higher J
+    assert hypotheses.pick([{"j": math.nan, "s": math.nan, "n_tokens": 1}, cands[2]], "argmax_j") is cands[2]
+
+
+def test_fixed_rule_heldout_j_is_the_mean_of_the_two_halves():
+    samples = _samples(tp=4, fn=0, tn=2, fp=2)  # half A: perfect; half B: TPR 1, FPR 1
+    rows = pd.DataFrame([{"latent": 1, "condition": "gpt35", "explanation": "word", "samples": samples}])
+    halves = {1: ({"p0", "p1", "n0", "n1"}, {"p2", "p3", "n2", "n3"})}
+    out = hypotheses.fixed_rule_heldout(rows, halves, ["gpt35"]).iloc[0]
+    assert out["rule"] == "always_gpt35" and out["j"] == pytest.approx((1.0 + 0.0) / 2)
+    assert out["s_default"] == pytest.approx(0.5 * 2 ** (-1 / config.HALF_LIFE_TOKENS))
+
+
+def test_scoreboard_puts_rules_and_fixed_sources_on_one_scale_and_the_ablation_matches_pick_by_j():
+    from concise_interp.analysis import scoreboard
+    from concise_interp.conditions import CANDIDATES, SCOREBOARD_FIXED
+
+    rng = np.random.default_rng(0)
+    rows = []
+    for latent in range(12):
+        for k, c in enumerate(sorted(set(CANDIDATES) | set(SCOREBOARD_FIXED))):
+            # TPR >= 0.6 and FPR <= 0.4 on every half, so J > 0 and max(J, 0) = J: at H = inf, S ranks like J.
+            tp, fp = int(rng.integers(8, 11)), int(rng.integers(0, 3))
+            rows.append({"latent": latent, "condition": c, "explanation": " ".join(["w"] * (k + 1)),
+                         "samples": _samples(tp=tp, fn=10 - tp, tn=10 - fp, fp=fp)})
+    df = pd.DataFrame(rows)
+    out = scoreboard(df, crossfit_halves(df))
+    assert set(out["rows"]) == {"argmax_s", "argmax_j", "argmin_l", "argmax_s_inf", *[f"always_{c}" for c in SCOREBOARD_FIXED]}
+    assert "j_minus_method" not in out["rows"]["argmax_s"] and "j_minus_method" in out["rows"]["argmax_j"]
+    assert out["ablation_same_pick_as_argmax_j"] == 1.0
+    assert out["rows"]["argmax_s_inf"]["j"]["mean"] == pytest.approx(out["rows"]["argmax_j"]["j"]["mean"])
+    assert out["rows"]["always_random"]["median_tokens"] == float(1 + sorted(set(CANDIDATES) | set(SCOREBOARD_FIXED)).index("random"))
