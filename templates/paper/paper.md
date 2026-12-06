@@ -12,6 +12,8 @@ header-includes:
   - \newunicodechar{≤}{\ensuremath{\leq}}
   - \newunicodechar{≈}{\ensuremath{\approx}}
   - \newunicodechar{∈}{\ensuremath{\in}}
+  - \newunicodechar{✓}{\ensuremath{\checkmark}}
+  - \newunicodechar{✗}{\ensuremath{\times}}
 # Figures stay where they are written: a figure left floating across a longtable made LaTeX drop
 # the text after it ("Overfull \vbox while \output is active"), which lost the Discussion heading.
   - \usepackage{float}
@@ -41,6 +43,8 @@ Under $S$, a top-token baseline (`the token "X"`) is not distinguishable from Ne
 
 {{include:templates_static/paper_intro_method.md}}
 
+![Pipeline. Data (grey) and existing tools used unchanged (blue) produce explanations and the scorer's yes/no answers; the length factor (orange) turns delphi's $J$ into $S$. Nothing is trained.](../figures/fig0_architecture.png)
+
 **Data.**
 
 - **SAE and latents.** We use Joseph Bloom's residual-stream SAE for GPT-2 small ([Radford et al. 2019](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)) at layer 6 (`blocks.6.hook_resid_pre`, 24,576 latents with a ReLU encoder, sae_lens's `standard` architecture), as exported by Neuronpedia. A latent is eligible if it has explanations from both gpt-3.5-turbo and gpt-4o-mini, at least 45 activating 17-token contexts and at least 25 zero-activation rows in the export, and is not one of delphi's few-shot latents. Alone, these filters keep {{data.filters.both_llm_explanations.pct:.1f}}%, {{data.filters.min_activating.pct:.1f}}% and {{data.filters.min_zero_rows.pct:.1f}}% of latents; together they leave {{data.n_eligible}} of {{data.n_latents_total}} ({{data.eligible_pct:.1f}}%). We sample {{n_latents}} at random (seed 0).
@@ -61,7 +65,7 @@ Under $S$, a top-token baseline (`the token "X"`) is not distinguishable from Ne
 
 **Scoring.** delphi `DetectionScorer`, Llama-3.1-70B-Instruct via OpenRouter, temperature 0, 5 contexts per prompt. Requests were pinned to the DeepInfra provider, which served all {{api_usage.score.calls}} main-run calls (fp8 according to [OpenRouter's endpoint list](https://openrouter.ai/api/v1/models/meta-llama/llama-3.1-70b-instruct/endpoints), checked 2026-10-31; when re-checked on 2026-11-22 the list no longer included DeepInfra). All conditions of a latent are scored on the same 50 contexts in the same shuffled batches. The main run generated {{generated.n}} explanations and scored {{n_explanations}}, in {{api_usage.score.calls}} calls (US${{api_usage.score.cost_usd:.2f}}). {{sample_failure_rate:.3%}} of samples were lost to unparseable answers.
 
-**Statistics.** Means over latents with 95% percentile bootstrap CIs (bootstrap: [Efron 1979](https://doi.org/10.1214/aos/1176344552); percentile interval: [Efron and Tibshirani 1993](https://doi.org/10.1201/9780429246593), ch. 13; 10,000 resamples), paired one-sided Wilcoxon signed-rank tests ([Wilcoxon 1945](https://doi.org/10.2307/3001968)), and Holm correction within each hypothesis ([Holm 1979](https://www.jstor.org/stable/4615733)).
+**Statistics.** Means over latents with 95% percentile bootstrap CIs (bootstrap: [Efron 1979](https://doi.org/10.1214/aos/1176344552); percentile interval: [Efron and Tibshirani 1993](https://doi.org/10.1201/9780429246593), ch. 13; {{design.n_bootstrap:,}} resamples), paired one-sided Wilcoxon signed-rank tests ([Wilcoxon 1945](https://doi.org/10.2307/3001968)), and Holm correction within each hypothesis ([Holm 1979](https://www.jstor.org/stable/4615733)).
 
 For H4, each latent's 50 test contexts are split into class-stratified halves. A candidate is selected on one half and its $J$ measured on the other, then the halves are swapped. Selection and evaluation therefore never share contexts (cross-fitting; [Chernozhukov et al. 2018](https://doi.org/10.1111/ectj.12097)). They do share prompts: the scorer saw contexts of both halves in the same 5-context batches, so the answers on the two halves are not fully independent. Candidates tied in both score and length are broken uniformly at random with a fixed seed.
 
@@ -126,11 +130,19 @@ The pre-registered analysis uses one random half-split per latent (seed 0). Repe
 
 ![Held-out $J$ and median length of the explanation chosen by each rule.](../figures/fig5_selection.png)
 
+**Side by side (exploratory, post hoc).** To compare the selection rules with fixed sources on one footing, we also score "always use source X" on the same cross-fit halves: its held-out $J$ is the mean of its $J$ on the two halves. Selection by $S$ at $H = \infty$ removes the length factor (ablation). It picks the same explanation as selection by $J$ in {{scoreboard.ablation_same_pick_as_argmax_j:.1%}} of selections, because the two can differ only when every candidate has $J \leq 0$. Table 5 and the figure below compare every rule with the method; differences are paired, with 95% bootstrap CIs and two-sided Wilcoxon tests, not corrected for multiplicity.
+
+{{table:scoreboard}}
+
+Table 5: Held-out $J$ and $S$ ($H = {{half_life:g}}$) on H4's cross-fit halves for the method, baselines, the random control and the $H = \infty$ ablation (exploratory).
+
+![Held-out $J$ against median length for every rule in Table 5; dashed curves have equal $S$ at $H = 20$.](../figures/fig6_scoreboard.png)
+
 ## 4.5 Reliability and robustness
 
 {{table:reliability}}
 
-Table 5: Agreement between two scorings of the same explanations. The two re-scorings (50 latents, all conditions) reuse the same 50 contexts, so they measure only the scorer's own noise. The split-half row compares each explanation's scores on the two disjoint halves of its contexts in the main run (random control excluded), which adds the noise from which contexts were drawn. *Within latent* = Spearman after subtracting each latent's mean, which removes the spread between latents that inflates the pooled values.
+Table 6: Agreement between two scorings of the same explanations. The two re-scorings (50 latents, all conditions) reuse the same 50 contexts, so they measure only the scorer's own noise. The split-half row compares each explanation's scores on the two disjoint halves of its contexts in the main run (random control excluded), which adds the noise from which contexts were drawn. *Within latent* = Spearman after subtracting each latent's mean, which removes the spread between latents that inflates the pooled values.
 
 The scorer is consistent with itself: on the same contexts, a new batch order or a different scorer (Llama-3.3-70B) mostly preserves which explanation of a latent is better (within-latent Spearman of $J$: {{reliability_retest.spearman_j_within:.2f}} and {{reliability_altscorer.spearman_j_within:.2f}}). The choice of contexts matters more: across disjoint halves of 25 contexts, the within-latent Spearman of $J$ is {{reliability_split_half.spearman_j_within:.2f}}. Single-explanation scores, and so per-latent comparisons, are noisy. Our hypotheses are about means over {{n_latents}} latents, and their bootstrap CIs include this noise, because each latent's scores come from its own sampled contexts.
 
@@ -157,7 +169,7 @@ Measuring $L$ in words or characters instead of tokens leaves the ranking of exp
 # 6. Limitations
 
 - **One SAE and one scorer family.** GPT-2 small, layer 6, with Llama 70B scorers. The reliability checks cover a second scorer on 50 latents only, and OpenRouter routed that scorer's calls across several providers (see the reliability report).
-- **Short contexts and a small test set.** Contexts are 17 tokens, and each explanation is scored on 50 contexts rather than Paulo et al.'s 100 + 100 (§4.2). Single-explanation scores are therefore noisy: across disjoint halves of the contexts, the within-latent Spearman of $J$ is only {{reliability_split_half.spearman_j_within:.2f}} (Table 5). Our claims are about means over {{n_latents}} latents.
+- **Short contexts and a small test set.** Contexts are 17 tokens, and each explanation is scored on 50 contexts rather than Paulo et al.'s 100 + 100 (§4.2). Single-explanation scores are therefore noisy: across disjoint halves of the contexts, the within-latent Spearman of $J$ is only {{reliability_split_half.spearman_j_within:.2f}} (Table 6). Our claims are about means over {{n_latents}} latents.
 - **Strong activations only.** Every test positive reaches at least {{checks.activation_ratio.min:.0%}} of its latent's top exported activation (§3). Weak activations, which Paulo et al.'s decile sampling includes, are not tested, so absolute $J$ overstates how well explanations cover a latent's full range.
 - **Possible overlap.** Neuronpedia's explanations were written from top activations. Holding out the 20 strongest contexts reduces but does not remove overlap with our test positives. The Exp 2 explainer saw only those 20 train contexts, none of which is a test context, but {{checks.train_overlap.n}} of {{checks.n_test_positives}} test positives ({{checks.train_overlap.pct:.1f}}%, in {{checks.train_overlap.n_latents}} latents) share a run of at least {{checks.train_overlap.min_shared_tokens}} consecutive tokens with a train context, i.e. come from the same passage.
 - **Positives and negatives come from different sources.** Positives are Neuronpedia's windows and negatives are our OpenWebText windows. One known difference: {{checks.eot.pct_positives:.1f}}% of positives contain `<|endoftext|>`, against {{checks.eot.pct_negatives:.0f}}% of negatives. We see no sign that the scorer uses it as a cue, and the verdicts hold without those positives (§4.5), but other, unmeasured differences between the two sources may remain.
@@ -190,6 +202,24 @@ The analysis plan was not changed. The $H$ sweep tests are labelled exploratory.
 - **Explainer:** delphi's `DefaultExplainer` prompt (`delphi/explainers/default/prompts.py`), with "Your final explanation (the [EXPLANATION]: line) must be approximately B words long." appended to the last user message.
 
 Every prompt and response is in the run logs (published with the dataset).
+
+# Appendix C: Output examples
+
+Three latents are shown, chosen by a fixed rule: the latents at the 10th, 50th and 90th percentile of mean $J$ over the nine non-random sources (hard, typical, easy; ties go to the lower latent id). The rule was set after the results existed, and single-explanation scores are noisy (§4.5), so the examples illustrate what is scored; they test nothing. Contexts are shown exactly as the explainer and scorer saw them, in Neuronpedia's token format (raw GPT-2 byte-level BPE with `Ġ` shown as a space; a newline appears as `Ċ`, curly quotes as `âĢľ`…`âĢĿ`; [GPT-2's byte encoder](https://github.com/openai/gpt-2/blob/master/src/encoder.py)). For each latent we show the explainer's input (its strongest train contexts, peak token in `<<…>>`), every source's explanation with $L$, $J$, $S$ and $S$ at $H = \infty$ (the ablation), and the scorer's answers against the ground truth. The marks for "picked by" apply H4's rules on all {{design.n_test}} contexts, not cross-fit. The figure below shows the scorer's answer on every test context of the three latents.
+
+![The detection scorer's answer on every test context of the three example latents, per explanation source, against the ground truth.](../figures/fig7_example_grid.png)
+
+## C.1 Hard latent
+
+{{table:example_hard}}
+
+## C.2 Typical latent
+
+{{table:example_typical}}
+
+## C.3 Easy latent
+
+{{table:example_easy}}
 
 # AI statement
 
