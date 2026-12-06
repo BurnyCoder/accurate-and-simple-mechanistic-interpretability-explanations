@@ -12,10 +12,13 @@ files". Templates in templates/ contain placeholders that this module fills:
 
 import json
 import re
+from collections import defaultdict
+from functools import partial
 from pathlib import Path
 
 from . import config
-from .conditions import LABELS, ORDER, ROLE
+from .conditions import LABELS, ORDER, ROLE, RULE_LABELS, RULE_ROLE, SCOREBOARD_ORDER
+from .examples import EXAMPLE_QUANTILES, highlighted
 
 PLACEHOLDER = re.compile(r"\{\{\s*([^}:]+?)\s*(?::([^}]*))?\}\}")
 
@@ -94,8 +97,121 @@ def table_providers(numbers: dict) -> str:
     return "\n".join(lines)
 
 
+def md_cell(text: str) -> str:
+    """Plain text for a markdown table cell: one line, and characters that GitHub or pandoc would
+    read as markup (table pipes, emphasis, HTML tags, math dollars, entities) backslash-escaped."""
+    return re.sub(r"([\\`*_\[\]<>|~$&])", r"\\\1", " ".join(text.split()))
+
+
+def md_code(text: str) -> str:
+    """Inline code for arbitrary text: the backtick fence is longer than any backtick run inside,
+    and padded when the text starts or ends with a backtick (CommonMark code-span rules)."""
+    fence = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _ci(x: dict, sign: str = "") -> str:
+    return f"{x['mean']:{sign}.3f} [{x['lo']:{sign}.3f}, {x['hi']:{sign}.3f}]"
+
+
+def _direction(diff: dict, more: str, less: str, same: str) -> str:
+    """Words for a paired difference from its 95% CI: above 0, below 0, or not distinguishable."""
+    return more if diff["lo"] > 0 else less if diff["hi"] < 0 else same
+
+
+def table_scoreboard(numbers: dict) -> str:
+    """Exploratory side-by-side: the method, baselines, control and ablation on H4's cross-fit halves."""
+    rows, h = numbers["scoreboard"]["rows"], numbers["half_life"]
+    method_len = rows["argmax_s"]["median_tokens"]
+    lines = [f"| rule | role | held-out J [95% CI] | held-out S (H={h:g}) [95% CI] | median tokens "
+             "| J − method [95% CI] | compared with the method |", "|---|---|---:|---:|---:|---:|---|"]
+    for rule in [r for r in SCOREBOARD_ORDER if r in rows]:
+        r = rows[rule]
+        if rule == "argmax_s":
+            diff, words = "—", "—"
+        else:
+            length = "longer" if r["median_tokens"] > method_len else "shorter" if r["median_tokens"] < method_len else "same length"
+            words = ", ".join((_direction(r["j_minus_method"], "more accurate", "less accurate", "accuracy not distinguishable"),
+                               length, _direction(r["s_minus_method"], "higher S", "lower S", "S not distinguishable")))
+            diff = _ci(r["j_minus_method"], "+")
+        name = f"**{RULE_LABELS[rule]}**" if rule == "argmax_s" else RULE_LABELS[rule]
+        lines.append(f"| {name} | {RULE_ROLE[rule]} | {_ci(r['j'])} | {_ci(r['s'])} | {r['median_tokens']:.1f} | {diff} | {words} |")
+    return "\n".join(lines)
+
+
+RUN_PURPOSE = {
+    "pilot_discarded": "Debugging pilot with Neuronpedia's zero-activation rows as negatives; discarded once they turned out "
+                       "to be near-duplicates (PREREG deviation 2).",
+    "pilot": "Debugging pilot with the verified negatives; no claim uses it.",
+    "main": "Every pre-registered hypothesis (H1–H4) and every exploratory analysis.",
+    "retest": "Reliability: the same explanations and contexts, a new batch shuffle.",
+    "altscorer": "Reliability: the same explanations and contexts, a different scorer model."}
+
+
+def table_run_matrix(numbers: dict) -> str:
+    """Every scoring run and how it differs (counts, scorer and seed read from its results file)."""
+    d = numbers["design"]
+    sample = {"pilot_discarded": f"pilot (seed {d['seed_pilot']})", "pilot": f"pilot (seed {d['seed_pilot']})",
+              "main": f"main (seed {d['seed_main']})", "retest": f"reliability (seed {d['seed_reliability']}, inside main)",
+              "altscorer": f"reliability (seed {d['seed_reliability']}, inside main)"}
+    lines = ["| run | results file | latent sample | latents | explanations scored | sources | scorer | batch-shuffle seed | purpose |",
+             "|---|---|---|---:|---:|---:|---|---:|---|"]
+    for r in numbers["runs"]:
+        lines.append(f"| {r['run']} | `{r['file']}` | {sample[r['run']]} | {r['latents']} | {r['explanations']} | {r['conditions']} "
+                     f"| {r['scorer']} | {r['shuffle_seed']} | {RUN_PURPOSE[r['run']]} |")
+    return "\n".join(lines)
+
+
+def _mark(pred: str, activating: bool) -> str:
+    return "?" if pred == "?" else "✓" if (pred == "1") == activating else "✗"
+
+
+def table_example(numbers: dict, name: str) -> str:
+    """One concrete example (examples.py): inputs, every source's output, and ground truth."""
+    ex = next(e for e in numbers["examples"] if e["name"] == name)
+    d, h = numbers["design"], ex["half_life"]
+    test = {t["id"]: t for t in ex["test"]}
+    picks = defaultdict(list)
+    for rule, cond in ex["picks"].items():
+        picks[cond].append({"argmax_s": "max S (method)", "argmax_j": "max J", "argmin_l": "shortest"}[rule])
+    url = f"https://www.neuronpedia.org/{config.MODEL_ID}/{config.SOURCE_ID}/{ex['latent']}"
+    out = [f"**Latent {ex['latent']}** ([Neuronpedia page]({url})): mean J over the nine non-random sources = "
+           f"{ex['mean_j']:.2f}, the {ex['quantile']:.0%} quantile over latents.", "",
+           f"*Input.* The Llama-3.1-70B explainer (Exp 2) saw the latent's {d['n_train']} strongest contexts (Neuronpedia's "
+           f"explanations were written from Neuronpedia's own top activations). The {len(ex['train'])} strongest are "
+           "shown, with the peak token in `<<…>>` and its activation as a share of the latent's top activation:", ""]
+    out += [f"{k}. {md_code(highlighted(c))} ({c['act']:.2f})" for k, c in enumerate(ex["train"], 1)]
+    out += ["", f"*Outputs.* Every source's explanation, scored on the same {d['n_test']} test contexts. "
+            f"*Picked by* marks the candidate (of {d['n_candidates']}) each H4 rule would choose here, judged on all "
+            f"{d['n_test']} contexts (not the cross-fit H4 numbers).", "",
+            f"| source | role | explanation | L | J | S (H={h:g}) | S (H=∞) | picked by |", "|---|---|---|---:|---:|---:|---:|---|"]
+    out += [f"| {e['label']} | {e['role']} | {md_cell(e['explanation'])} | {e['n_tokens']} | {e['j']:.2f} | {e['s']:.3f} "
+            f"| {e['s_inf']:.3f} | {', '.join(picks.get(e['condition'], []))} |" for e in ex["explanations"]]
+    n_pos = sum(tid.startswith("p") for tid in ex["shown"])  # shown = positives first, then negatives
+    names = [(f"P{k}" if k <= n_pos else f"N{k - n_pos}", tid) for k, tid in enumerate(ex["shown"], 1)]
+    out += ["", f"*Ground truth vs the scorer.* {n_pos} activating test contexts (one per activation bin, strongest "
+            f"first) and the first {len(names) - n_pos} non-activating ones:", ""]
+    for label, tid in names:
+        t = test[tid]
+        state = f"fires, {t['act']:.2f} of top" if t["activating"] else "does not fire"
+        out.append(f"- **{label}** ({state}): {md_code(highlighted(t))}")
+    idx = {tid: k for k, tid in enumerate(ex["ids"])}
+    out += ["", "| source | " + " | ".join(n for n, _ in names) + " | hit rate | false-alarm rate |",
+            "|---|" + ":-:|" * len(names) + "---:|---:|"]
+    for e in ex["explanations"]:
+        marks = [_mark(e["preds"][idx[tid]], test[tid]["activating"]) for _, tid in names]
+        out.append(f"| {e['label']} | " + " | ".join(marks) + f" | {e['tpr']:.2f} | {e['fpr']:.2f} |")
+    out += ["", f"✓ = the scorer answered correctly, ✗ = wrongly, ? = no parsable answer. Hit and false-alarm rates are over "
+            f"all {d['n_test_pos']} activating and {d['n_test_neg']} non-activating test contexts (parsed answers); "
+            "J = hit rate − false-alarm rate."]
+    return "\n".join(out)
+
+
 TABLES = {"conditions": table_conditions, "h3": table_h3, "h4": table_h4, "h_sweep": table_h_sweep,
-          "reliability": table_reliability, "providers": table_providers}
+          "reliability": table_reliability, "providers": table_providers, "scoreboard": table_scoreboard,
+          "run_matrix": table_run_matrix,
+          **{f"example_{name}": partial(table_example, name=name) for name in EXAMPLE_QUANTILES}}
 
 
 def render(template: str, numbers: dict) -> str:
