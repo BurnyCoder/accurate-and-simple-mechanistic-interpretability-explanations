@@ -18,8 +18,9 @@ import pandas as pd
 from scipy import stats
 
 from . import config
-from .conditions import BUDGET_CONDITIONS
-from .hypotheses import INTERMEDIATE, all_hypotheses, crossfit_halves, h4_split_sensitivity
+from .conditions import BUDGET_CONDITIONS, CANDIDATES, SCOREBOARD_FIXED
+from .examples import build_examples, explorer_contexts
+from .hypotheses import INTERMEDIATE, all_hypotheses, crossfit_halves, crossfit_selection, fixed_rule_heldout, h4_split_sensitivity
 from .jsonl import read_jsonl
 from .length_score import length_penalized_score
 from .metrics import explanation_metrics, load_scores, s_wide, without_samples
@@ -47,9 +48,10 @@ def robustness_without(df: pd.DataFrame, drop: dict[int, set[str]]) -> dict:
             "h4_length_reduction": hyp["H4"]["length_reduction"]}
 
 
-def data_checks(df: pd.DataFrame) -> dict:
+def data_checks(df: pd.DataFrame) -> tuple[dict, dict]:
     """Test-set audits (checks.py) on the scored latents' splits, and H1-H4 without the test
-    positives that contain <|endoftext|> (a token our random negatives never contain)."""
+    positives that contain <|endoftext|> (a token our random negatives never contain).
+    Also returns the splits, which the concrete examples and the explorer's contexts reuse."""
     from .checks import positive_rates, split_checks
     from .data import load_processed
     from .experiment import prepare_records  # loads torch via delphi's records
@@ -59,7 +61,65 @@ def data_checks(df: pd.DataFrame) -> dict:
     summary, eot_ids = split_checks(splits, sample_ids)
     summary["eot"]["random_positive_rate"] = positive_rates(df, "random", eot_ids)
     summary["without_eot_positives"] = robustness_without(df, eot_ids)
-    return summary
+    return summary, splits
+
+
+def scoreboard(df: pd.DataFrame, halves: dict) -> dict:
+    """Exploratory side-by-side of the method (pick by S) against baselines, the random control and
+    the H = inf ablation, all on H4's footing: held-out J and S (pre-registered H) on cross-fit
+    halves of the test contexts, and median length. Each row's paired difference from the method
+    is post hoc (two-sided Wilcoxon, no multiplicity correction)."""
+    cands = df[df.condition.isin(CANDIDATES)]
+    ablation = crossfit_selection(cands, halves, math.inf)
+    table = pd.concat([crossfit_selection(cands, halves, config.HALF_LIFE_TOKENS),
+                       ablation[ablation.rule == "argmax_s"].assign(rule="argmax_s_inf"),
+                       fixed_rule_heldout(df, halves, SCOREBOARD_FIXED)]).rename(columns={"rule": "condition"})
+    j, s, length = wide(table, "j"), wide(table, "s_default"), wide(table, "n_tokens")
+    rows = {}
+    for rule in j.columns:
+        rows[rule] = {"j": mean_ci(j[rule].dropna()), "s": mean_ci(s[rule].dropna()),
+                      "median_tokens": float(length[rule].median())}
+        if rule != "argmax_s":
+            rows[rule] |= {"j_minus_method": two_sided(j, rule, "argmax_s"), "s_minus_method": two_sided(s, rule, "argmax_s")}
+    # How often the H = inf ablation picks the same explanation as pick-by-J (they differ only on ties).
+    same = [a == b for a, b in zip(ablation[ablation.rule == "argmax_s"].picked, ablation[ablation.rule == "argmax_j"].picked)]
+    return {"rows": rows, "ablation_same_pick_as_argmax_j": float(np.mean(same)), "fixed": SCOREBOARD_FIXED}
+
+
+def design_summary() -> dict:
+    """Design constants the docs quote (from config/conditions), so prose never hand-types them."""
+    return {"n_train": config.N_TRAIN, "n_test_pos": config.N_TEST_POS, "n_test_neg": config.N_TEST_NEG,
+            "n_test": config.N_TEST_POS + config.N_TEST_NEG, "n_bins": config.N_QUANTILE_BINS,
+            "per_prompt": config.N_EXAMPLES_SHOWN, "budgets": list(config.BUDGETS), "n_candidates": len(CANDIDATES),
+            "h_sweep": [h for h in config.H_SWEEP if not math.isinf(h)], "n_bootstrap": config.N_BOOTSTRAP,
+            "n_h4_splits": config.N_H4_SPLITS, "h1_random_tol": config.H1_RANDOM_TOL,
+            "h4_max_length_ratio": config.H4_MAX_LENGTH_RATIO, "h4_min_length_reduction": 1 - config.H4_MAX_LENGTH_RATIO,
+            "h4_max_j_loss": config.H4_MAX_J_LOSS, "alpha": config.ALPHA,
+            "n_main": config.N_MAIN, "n_pilot": config.N_PILOT, "n_reliability": config.N_RELIABILITY,
+            "seed_main": config.SEED_MAIN, "seed_pilot": config.SEED_PILOT, "seed_reliability": config.SEED_RELIABILITY,
+            "shuffle_seed": config.SHUFFLE_SEED, "retest_shuffle_seed": config.RETEST_SHUFFLE_SEED,
+            "seed_analysis": config.SEED_ANALYSIS, "h_animation": list(config.H_ANIMATION[:2])}
+
+
+# Every scoring run, in the order it was made: (results file, run id). render.table_run_matrix adds the prose.
+RUNS = [("pilot_discarded_old_negatives/scores.jsonl", "pilot_discarded"), ("pilot/scores.jsonl", "pilot"),
+        ("main/scores.jsonl", "main"), ("main/scores_retest.jsonl", "retest"), ("main/scores_altscorer.jsonl", "altscorer")]
+
+
+def run_matrix() -> list[dict]:
+    """What each scoring run contains, read from its results file: latents, explanations,
+    conditions, scorer model and batch-shuffle seed. Nothing in this project is trained."""
+    out = []
+    for rel, run in RUNS:
+        path = config.RESULTS_DIR / rel
+        if not path.exists():
+            continue
+        rows = read_jsonl(path)
+        out.append({"run": run, "file": f"results/{rel}", "latents": len({r["latent"] for r in rows}),
+                    "explanations": len(rows), "conditions": len({r["condition"] for r in rows}),
+                    "scorer": ", ".join(sorted({r["scorer_model"].split("/")[-1] for r in rows})),
+                    "shuffle_seed": ", ".join(str(x) for x in sorted({r["shuffle_seed"] for r in rows}))})
+    return out
 
 
 def h_sweep(df: pd.DataFrame) -> dict:
@@ -161,13 +221,19 @@ def condition_table(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def export_explorer_data(df: pd.DataFrame, path: Path) -> None:
-    """docs/data.json for the GitHub Pages explorer (it recomputes S in the browser for any H)."""
+def export_explorer_data(df: pd.DataFrame, path: Path, splits: dict | None = None) -> None:
+    """docs/data.json for the GitHub Pages explorer (it recomputes S in the browser for any H) and,
+    given the splits, contexts.json next to it: every latent's contexts, ground truth and the
+    scorer's answers, which the explorer loads only when its inputs/outputs panel needs them."""
     latents = [{"latent": int(lat), "explanations": [
         {"condition": r.condition, "explanation": r.explanation, "j": None if math.isnan(r.j) else round(r.j, 4),
          "ba": None if math.isnan(r.ba) else round(r.ba, 4), "n_tokens": int(r.n_tokens)}
         for r in g.itertuples()]} for lat, g in df.groupby("latent")]
     path.write_text(json.dumps({"half_life_default": config.HALF_LIFE_TOKENS, "latents": latents}))
+    if splits is not None:
+        # Compact separators: the file is fetched by the browser, and spaces would add ~10% to it.
+        (path.parent / "contexts.json").write_text(json.dumps(explorer_contexts(df, splits), ensure_ascii=False,
+                                                              separators=(",", ":")), encoding="utf-8")
 
 
 def api_usage(log_glob: str, previous: dict | None = None) -> dict:
@@ -246,8 +312,11 @@ def run_analysis(sample: str = "main") -> dict:
         "by_condition": table.set_index("condition").to_dict("index"),  # for templates
         **all_hypotheses(df), "exploratory": exploratory(df),
     }
-    numbers["checks"] = data_checks(df)
+    numbers["checks"], splits = data_checks(df)
     numbers["reliability_split_half"] = split_half_reliability(df, crossfit_halves(df))
+    numbers["design"], numbers["runs"] = design_summary(), run_matrix()
+    numbers["scoreboard"] = scoreboard(df, crossfit_halves(df))
+    numbers["examples"] = build_examples(df, splits)
     for name in ("retest", "altscorer"):
         path = out_dir / f"scores_{name}.jsonl"
         if path.exists():
@@ -255,9 +324,10 @@ def run_analysis(sample: str = "main") -> dict:
     rel = [numbers[k][f"spearman_{c}"] for k in ("reliability_retest", "reliability_altscorer") if k in numbers for c in "js"]
     numbers["reliability_min_spearman"] = min(rel) if rel else None
     (out_dir / "numbers.json").write_text(json.dumps(numbers, indent=1, default=float))
-    export_explorer_data(df, (config.ROOT / "docs" if sample == "main" else out_dir) / "data.json")
+    export_explorer_data(df, (config.ROOT / "docs" if sample == "main" else out_dir) / "data.json",
+                         splits if sample == "main" else None)
     log.info("analysis written to %s", out_dir / "numbers.json")
     from .figures import make_figures  # matplotlib only needed here
     # The pilot is for debugging only: its figures never overwrite the main ones.
-    make_figures(df, numbers, config.FIGURES_DIR if sample == "main" else out_dir / "figures")
+    make_figures(df, numbers, config.FIGURES_DIR if sample == "main" else out_dir / "figures", summary=sample == "main")
     return numbers

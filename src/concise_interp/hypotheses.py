@@ -85,11 +85,24 @@ def _rankable(x: float) -> float:
 PRIMARY_KEY = {"argmax_j": "j", "argmax_s": "s", "argmin_l": "n_tokens"}  # what each rule ranks by first
 
 
+def pick(candidates: list[dict], rule: str) -> dict:
+    """The candidate a selection rule picks from metric dicts (keys j, s, n_tokens): argmax J or
+    argmax S with ties to the shorter explanation, or argmin L with ties to the higher J. max()/min()
+    return the first of fully tied candidates, so callers fix the candidate order (crossfit_selection
+    shuffles it with a seed; examples.py sorts it by condition)."""
+    if rule == "argmin_l":
+        return min(candidates, key=lambda m: (m["n_tokens"], -_rankable(m["j"])))
+    key = PRIMARY_KEY[rule]
+    return max(candidates, key=lambda m: (_rankable(m[key]), -m["n_tokens"]))
+
+
 def crossfit_selection(df: pd.DataFrame, halves: dict, half_life: float, seed: int = config.SEED_ANALYSIS) -> pd.DataFrame:
     """Select a candidate per latent on one half, evaluate its J on the other, both ways.
     Rules: argmax J, argmax S, argmin L. Ties go to the shorter explanation; candidates tied on
     both score and length are broken uniformly at random (seeded), not by row order.
-    `tied` is the share of the two selections where the rule's primary key was tied."""
+    `tied` is the share of the two selections where the rule's primary key was tied.
+    `s_default` is the held-out S of the pick at the pre-registered H, whatever H selected it, so
+    rules selected at different H (the H = inf ablation) are compared on one scale."""
     out = []
     for latent, group in df.groupby("latent"):
         # max()/min() return the first of equal keys. scores.jsonl rows are in API-completion
@@ -99,18 +112,29 @@ def crossfit_selection(df: pd.DataFrame, halves: dict, half_life: float, seed: i
         evaluations = {rule: [] for rule in PRIMARY_KEY}
         for select_ids, eval_ids in (halves[latent], halves[latent][::-1]):
             sel = [explanation_metrics(r, half_life, select_ids) | {"r": r} for r in rows]
-            picks = {"argmax_j": max(sel, key=lambda m: (_rankable(m["j"]), -m["n_tokens"])),
-                     "argmax_s": max(sel, key=lambda m: (_rankable(m["s"]), -m["n_tokens"])),
-                     "argmin_l": min(sel, key=lambda m: (m["n_tokens"], -_rankable(m["j"])))}
-            for rule, pick in picks.items():
-                key = PRIMARY_KEY[rule]
-                tied = sum(_rankable(m[key]) == _rankable(pick[key]) for m in sel) > 1
-                evaluated = explanation_metrics(pick["r"], half_life, eval_ids)
-                evaluations[rule].append((evaluated["j"], pick["n_tokens"], pick["r"]["condition"], tied))
+            for rule, key in PRIMARY_KEY.items():
+                chosen = pick(sel, rule)
+                tied = sum(_rankable(m[key]) == _rankable(chosen[key]) for m in sel) > 1
+                evaluated = explanation_metrics(chosen["r"], config.HALF_LIFE_TOKENS, eval_ids)
+                evaluations[rule].append((evaluated["j"], chosen["n_tokens"], chosen["r"]["condition"], tied, evaluated["s"]))
         for rule, ev in evaluations.items():
             out.append({"rule": rule, "latent": latent, "j": float(np.mean([e[0] for e in ev])),
                         "n_tokens": float(np.mean([e[1] for e in ev])), "picked": [e[2] for e in ev],
-                        "tied": float(np.mean([e[3] for e in ev]))})
+                        "tied": float(np.mean([e[3] for e in ev])), "s_default": float(np.mean([e[4] for e in ev]))})
+    return pd.DataFrame(out)
+
+
+def fixed_rule_heldout(df: pd.DataFrame, halves: dict, conditions: list[str]) -> pd.DataFrame:
+    """Exploratory: "always use condition c" scored like a crossfit_selection rule, so fixed
+    explanation sources sit on the same scale as the selection rules. Nothing is selected, so its
+    held-out J is the mean of the J on each half (not the J on all 50 contexts); S is at the
+    pre-registered H."""
+    out = []
+    for r in df[df.condition.isin(conditions)].to_dict("records"):
+        ev = [explanation_metrics(r, config.HALF_LIFE_TOKENS, ids) for ids in halves[r["latent"]]]
+        out.append({"rule": f"always_{r['condition']}", "latent": r["latent"], "j": float(np.mean([e["j"] for e in ev])),
+                    "n_tokens": float(ev[0]["n_tokens"]), "picked": [r["condition"]] * 2, "tied": 0.0,
+                    "s_default": float(np.mean([e["s"] for e in ev]))})
     return pd.DataFrame(out)
 
 
