@@ -44,6 +44,16 @@
   .tag { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
   .note { color: var(--muted); font-size: 0.85rem; }
   a { color: var(--j); }
+  h3 { font-size: 0.95rem; margin: 16px 0 6px; }
+  /* Contexts: monospace so token boundaries and escaped \n stay visible; the peak token is a <mark>. */
+  .ctx { font: 0.85rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  ol.ctx { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px 40px; margin: 0; }
+  mark { background: color-mix(in srgb, var(--s) 35%, transparent); color: inherit; border-radius: 3px; }
+  .ok { color: var(--good); font-weight: 600; } .bad { color: var(--s); font-weight: 600; }
+  .assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .assets figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .assets img { width: 100%; height: auto; display: block; }
+  .assets figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -73,6 +83,36 @@
   <p class="note" id="latent-link"></p>
   <div class="table-wrap"><table id="detail"></table></div>
   <p class="note">The highlighted row is the explanation with the highest S at the current H.</p>
+
+  <h2>Inputs → outputs vs ground truth for this latent</h2>
+  <p class="note">
+    Ground truth: test positives are contexts where the latent fires (peak token <mark>marked</mark>; "act" = its
+    activation as a share of the latent's top train activation), negatives are random OpenWebText windows where it is
+    exactly 0. The scorer sees an explanation and 5 shuffled contexts at a time and answers, per context, whether the
+    latent fires. ✓ = the answer matches the ground truth, ✗ = it does not, ? = no parsable answer.
+    Contexts are shown exactly as the models saw them, in Neuronpedia's token format (raw GPT-2 byte-level BPE:
+    <code>Ċ</code> = newline, <code>âĢľ</code>…<code>âĢĿ</code> = curly quotes).
+  </p>
+  <div class="controls">
+    <label>Explanation <select id="expl"></select></label>
+    <span class="note" id="expl-rates"></span>
+  </div>
+  <h3>Input: the latent's strongest train contexts</h3>
+  <p class="note">The Llama-3.1-70B explainer (Experiment 2) was shown the train contexts, strongest first; the first ones are listed.
+    Neuronpedia's explanations were written by Neuronpedia from its own top activations.</p>
+  <ol id="train" class="ctx"></ol>
+  <h3>Output: the scorer's answer on every test context</h3>
+  <div class="table-wrap"><table id="tests"></table></div>
+
+  <h2>Overview figures</h2>
+  <div class="assets">
+    <figure><img src="assets/fig0_architecture.png" alt="Pipeline: Neuronpedia data and verified negatives feed delphi's explainer and detection scorer; the length factor turns J into S" loading="lazy">
+      <figcaption>Architecture: data (grey), existing tools used unchanged (blue), the new length factor (orange).</figcaption></figure>
+    <figure><a href="assets/summary_x.png"><img src="assets/summary_x.png" alt="Summary card: the score, pre-registered predictions against observed results, and J and S against length" loading="lazy"></a>
+      <figcaption>The study in one image.</figcaption></figure>
+    <figure><a href="https://github.com/BurnyCoder/accurate-and-simple-mechanistic-interpretability-explanations/blob/main/figures/poster.pdf"><img src="assets/poster.png" alt="Conference-style poster of the study" loading="lazy"></a>
+      <figcaption>Poster (click for the PDF).</figcaption></figure>
+  </div>
 </main>
 <script>
 // Half-life options for the slider (index 2 = the pre-registered H = 20); Infinity = no length factor.
@@ -87,6 +127,39 @@ const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&g
 // Median as in pandas/numpy: the mean of the two middle values when n is even.
 const median = xs => { const v = [...xs].sort((a, b) => a - b), m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+// A context as HTML: escaped text with the peak-activation token in <mark>.
+const ctx = p => `${esc(p.pre)}${p.peak ? `<mark>${esc(p.peak)}</mark>` : ""}${esc(p.post)}`;
+// contexts.json (inputs, ground truth, every explanation's answers) is ~1 MB, so it is fetched once, on first use.
+let contexts = null;
+const loadContexts = () => contexts ||= fetch("contexts.json").then(r => r.json());
+
+// Inputs, outputs and ground truth for one latent and one of its explanations.
+function renderContexts(lat, h) {
+  loadContexts().then(all => {
+    const c = all[String(lat.latent)], sel = el("expl");
+    const es = lat.explanations.filter(e => e.j !== null && c.preds[e.condition])
+      .map(e => ({...e, s: score(e.j, e.n_tokens, h)})).sort((a, b) => b.s - a.s);
+    // Rebuild the options when the latent changes; keep the user's choice otherwise (default: highest S).
+    if (sel.dataset.latent !== String(lat.latent)) {
+      sel.innerHTML = es.map(e => `<option value="${esc(e.condition)}">${esc(label(e.condition))}: ${esc(e.explanation.slice(0, 60))}</option>`).join("");
+      sel.dataset.latent = String(lat.latent);
+    }
+    const e = es.find(x => x.condition === sel.value) || es[0];
+    const preds = c.preds[e.condition];
+    // Hit rate and false-alarm rate over parsed answers; their difference is delphi's J (2·BA − 1).
+    const rate = want => { const v = c.test.map((t, i) => [t.activating, preds[i]]).filter(([a, p]) => a === want && p !== "?");
+      return v.filter(([, p]) => p === "1").length / v.length; };
+    const tpr = rate(true), fpr = rate(false);
+    el("expl-rates").textContent = `hit rate ${fmt(tpr)} − false-alarm rate ${fmt(fpr)} = J ${fmt(tpr - fpr)} (stored J ${fmt(e.j)}) · ${e.n_tokens} tokens · S ${fmt(e.s)}`;
+    el("train").innerHTML = c.train.map(t => `<li>${ctx(t)} <span class="tag">act ${t.act.toFixed(2)}</span></li>`).join("");
+    el("tests").innerHTML = `<tr><th>#</th><th>ground truth</th><th>context</th><th>act</th><th>scorer says</th><th></th></tr>` +
+      c.test.map((t, i) => { const p = preds[i], ok = p !== "?" && (p === "1") === t.activating;
+        return `<tr><td class="num">${t.activating ? "P" : "N"}${+t.id.slice(1) + 1}</td><td class="tag">${t.activating ? "fires" : "does not fire"}</td>
+          <td class="ctx">${ctx(t)}</td><td class="num">${t.activating ? t.act.toFixed(2) : "0"}</td>
+          <td class="tag">${p === "?" ? "no answer" : p === "1" ? "fires" : "does not fire"}</td>
+          <td class="${p === "?" ? "" : ok ? "ok" : "bad"}">${p === "?" ? "?" : ok ? "✓" : "✗"}</td></tr>`; }).join("");
+  });
+}
 
 fetch("data.json").then(r => r.json()).then(data => {
   const latents = data.latents;
@@ -121,8 +194,9 @@ fetch("data.json").then(r => r.json()).then(data => {
     el("detail").innerHTML = `<tr><th>explanation</th><th>source</th><th>J</th><th>tokens</th><th>S</th></tr>` +
       es.map((e, i) => `<tr class="${i === 0 ? "best" : ""}"><td>${esc(e.explanation)}</td><td class="tag">${label(e.condition)}</td>
         <td class="num">${fmt(e.j)}</td><td class="num">${e.n_tokens}</td><td class="num">${fmt(e.s)}</td></tr>`).join("");
+    renderContexts(lat, h);
   };
-  ["h", "latent", "search"].forEach(id => el(id).addEventListener("input", render));
+  ["h", "latent", "search", "expl"].forEach(id => el(id).addEventListener("input", render));
   render();
 });
 </script>
