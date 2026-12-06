@@ -125,7 +125,9 @@ def table_scoreboard(numbers: dict) -> str:
     rows, h = numbers["scoreboard"]["rows"], numbers["half_life"]
     method_len = rows["argmax_s"]["median_tokens"]
     lines = [f"| rule | role | held-out J [95% CI] | held-out S (H={h:g}) [95% CI] | median tokens "
-             "| J − method [95% CI] | compared with the method |", "|---|---|---:|---:|---:|---:|---|"]
+             "| J − method [95% CI] | compared with the method |",
+             # Dash counts set pandoc's relative column widths in the PDF (pipe_tables); GitHub ignores them.
+             "|" + "|".join("-" * n + ":" * right for n, right in ((20, 0), (11, 0), (15, 1), (15, 1), (7, 1), (15, 1), (20, 0))) + "|"]
     for rule in [r for r in SCOREBOARD_ORDER if r in rows]:
         r = rows[rule]
         if rule == "argmax_s":
@@ -185,7 +187,8 @@ def table_example(numbers: dict, name: str) -> str:
     out += ["", f"*Outputs.* Every source's explanation, scored on the same {d['n_test']} test contexts. "
             f"*Picked by* marks the candidate (of {d['n_candidates']}) each H4 rule would choose here, judged on all "
             f"{d['n_test']} contexts (not the cross-fit H4 numbers).", "",
-            f"| source | role | explanation | L | J | S (H={h:g}) | S (H=∞) | picked by |", "|---|---|---|---:|---:|---:|---:|---|"]
+            f"| source | role | explanation | L | J | S (H={h:g}) | S (H=∞) | picked by |",
+            "|" + "|".join("-" * n + ":" * right for n, right in ((18, 0), (11, 0), (40, 0), (4, 1), (5, 1), (8, 1), (8, 1), (15, 0))) + "|"]
     out += [f"| {e['label']} | {e['role']} | {md_cell(e['explanation'])} | {e['n_tokens']} | {e['j']:.2f} | {e['s']:.3f} "
             f"| {e['s_inf']:.3f} | {', '.join(picks.get(e['condition'], []))} |" for e in ex["explanations"]]
     n_pos = sum(tid.startswith("p") for tid in ex["shown"])  # shown = positives first, then negatives
@@ -198,7 +201,7 @@ def table_example(numbers: dict, name: str) -> str:
         out.append(f"- **{label}** ({state}): {md_code(highlighted(t))}")
     idx = {tid: k for k, tid in enumerate(ex["ids"])}
     out += ["", "| source | " + " | ".join(n for n, _ in names) + " | hit rate | false-alarm rate |",
-            "|---|" + ":-:|" * len(names) + "---:|---:|"]
+            "|" + "-" * 30 + "|" + ":--:|" * len(names) + "-" * 9 + ":|" + "-" * 11 + ":|"]  # widths for pandoc, as above
     for e in ex["explanations"]:
         marks = [_mark(e["preds"][idx[tid]], test[tid]["activating"]) for _, tid in names]
         out.append(f"| {e['label']} | " + " | ".join(marks) + f" | {e['tpr']:.2f} | {e['fpr']:.2f} |")
