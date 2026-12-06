@@ -62,6 +62,11 @@ No network was trained in this project. These are the models it uses.
 | L | Length of the explanation in tokens (o200k_base tokenizer). | How long the label is; in these explanations one token is 0.77 words on average. |
 | H (half-life) | The length at which the length factor halves the score. Pre-registered as 20 tokens. | How strongly length is penalized. |
 | S | max(J, 0) · 2^(−L/H): **the proposed score**. | Accurate *and* short labels score high. |
+| Explainer / scorer | The explainer LLM writes an explanation from a latent's top contexts; the scorer LLM sees only the explanation and answers yes/no per test context. Here both are Llama-3.1-70B. | One AI writes the label, another takes the quiz. |
+| Hit rate / false-alarm rate | TPR = share of activating contexts the scorer says yes to; FPR = share of non-activating ones it says yes to. J = TPR − FPR. | How often the quiz-taker finds the right snippets, and how often it picks wrong ones. |
+| Baseline / control / ablation | A baseline is a simple alternative the method should beat; a control should score ~0 if the measurement is valid; an ablation removes one part of the method (here the length factor, H = ∞). | Something to compare with, a sanity check, and the method with one piece taken out. |
+| Held-out | Evaluated on test contexts that were not used to make the choice being evaluated. | Graded on questions you have not seen. |
+| Pre-registration | Hypotheses, metrics, tests and falsification criteria written down and committed before any results existed ([PREREG.md](https://github.com/BurnyCoder/accurate-and-simple-mechanistic-interpretability-explanations/blob/main/PREREG.md)). | Calling your shot before taking it. |
 | Top-token baseline | `the token "X"`, where X is the most common peak token in the strongest examples. | The laziest possible label. |
 | Random control | Another latent's explanation. | A wrong label; it should score ~0. |
 | Verified negatives | Random OpenWebText snippets on which the latent's activation is exactly 0 (checked by running GPT-2 small + the SAE). | Snippets where the detector is known to be off. |
