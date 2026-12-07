@@ -129,7 +129,7 @@ const median = xs => { const v = [...xs].sort((a, b) => a - b), m = v.length >> 
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 // A context as HTML: escaped text with the peak-activation token in <mark>.
 const ctx = p => `${esc(p.pre)}${p.peak ? `<mark>${esc(p.peak)}</mark>` : ""}${esc(p.post)}`;
-// contexts.json (inputs, ground truth, every explanation's answers) is ~1 MB, so it is fetched once, on first use.
+// contexts.json (inputs, ground truth, every explanation's answers) is ~1.8 MB, so it is fetched once, on first use.
 let contexts = null;
 const loadContexts = () => contexts ||= fetch("contexts.json").then(r => r.json());
 

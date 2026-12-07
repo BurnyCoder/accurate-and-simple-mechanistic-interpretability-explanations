@@ -2,11 +2,11 @@
 
 import pytest
 
-import json
 import re
 
 from concise_interp import config
 from concise_interp.render import (
+    load_numbers,
     lookup,
     md_cell,
     md_code,
@@ -141,9 +141,8 @@ def test_table_example_shows_inputs_outputs_and_ground_truth():
 
 def test_every_template_renders_from_the_committed_results():
     """Integration: no placeholder in any template is missing from results/main/numbers.json."""
-    numbers = json.loads((config.RESULTS_DIR / "main" / "numbers.json").read_text())
-    for key, folder in (("pilot", "pilot"), ("pilot_discarded", "pilot_discarded_old_negatives")):
-        numbers[key] = json.loads((config.RESULTS_DIR / folder / "numbers.json").read_text())
+    numbers = load_numbers("main")
+    assert {"pilot", "pilot_discarded"} <= set(numbers)
     for tpl in sorted((config.ROOT / "templates").rglob("*.md")):
         assert "{{" not in render(tpl.read_text(encoding="utf-8"), numbers), tpl
 
@@ -154,8 +153,7 @@ README_ORDER = ["TL;DR", "At a glance", "Highlights", "Side by side", "Concrete 
 
 
 def test_readme_template_sections_follow_the_readme_format():
-    text = render((config.ROOT / "templates" / "README.md").read_text(encoding="utf-8"),
-                  json.loads((config.RESULTS_DIR / "main" / "numbers.json").read_text()))
+    text = render((config.ROOT / "templates" / "README.md").read_text(encoding="utf-8"), load_numbers("main"))
     # Sections are "## " headings or collapsible <details> blocks titled <summary><b>...</b></summary>.
     headings = re.findall(r"^## (.+)$|^<summary><b>(.+?)</b></summary>$", text, flags=re.M)
     headings = [h2 or summary for h2, summary in headings]

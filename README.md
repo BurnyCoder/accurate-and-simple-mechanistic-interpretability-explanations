@@ -122,7 +122,7 @@ Everything was pre-registered in [PREREG.md](PREREG.md) before any results exist
 
 - Compared with **plain detection scoring**, the new score prefers explanations that are 39% shorter and gives up only 0.030 accuracy (J) when picking the best explanation per feature. That is the intended trade.
 - Compared with the **"just pick the shortest" baseline**, it keeps much more accuracy (0.145 higher J). Brevity alone is not what it rewards.
-- The **random-explanation control** scores about zero under both J and S (0.021), so being short cannot rescue an unrelated explanation.
+- The **random-explanation control** scores about zero under both J (-0.022) and S (0.021) on all 50 test contexts (the table's held-out halves give 0.027), so being short cannot rescue an unrelated explanation.
 - **Where it did not work as hoped:** at the pre-registered strength (H = 20) the score pushes, on average, all the way to ~2-word labels. In the post-hoc sweep, ~10-word explanations only draw level at H = 40 and have a higher but not significantly higher mean at H = 80, so a much weaker penalty is needed if descriptive explanations are wanted.
 - **Ablation:** setting H = ∞ removes the length factor and leaves max(J, 0), plain detection scoring clipped at 0, under which the longest (~40-word) explanations have the highest mean.
 
@@ -395,8 +395,6 @@ Details: [docs/methodology.md](docs/methodology.md), [PREREG.md](PREREG.md) (inc
 <details>
 <summary><b>Key terms, in plain words and in technical terms</b></summary>
 
-## Key terms
-
 | Term | Meaning | In plain words |
 |---|---|---|
 | SAE latent / feature | One unit of a sparse autoencoder trained on a model's internal activations. | A "detector" inside the model that switches on for some pattern in text. |
@@ -424,17 +422,17 @@ Details: [docs/methodology.md](docs/methodology.md), [PREREG.md](PREREG.md) (inc
 
 ## Run matrix
 
-Nothing is trained. Every run is an inference run: an LLM writes explanations (Exp 2, in the main and pilot runs) and scores them, and every analysis recomputes from the stored predictions.
+Nothing is trained. Every run is an inference run: an LLM writes explanations (Exp 2, in the main run and the first pilot) and scores them, and every analysis recomputes from the stored predictions.
 
 | run | results file | latent sample | latents | explanations scored | sources | scorer | batch-shuffle seed | purpose |
 |---|---|---|---:|---:|---:|---|---:|---|
 | pilot_discarded | `results/pilot_discarded_old_negatives/scores.jsonl` | pilot (seed 1) | 10 | 100 | 10 | llama-3.1-70b-instruct | 42 | Debugging pilot with Neuronpedia's zero-activation rows as negatives; discarded once they turned out to be near-duplicates (PREREG deviation 2). |
-| pilot | `results/pilot/scores.jsonl` | pilot (seed 1) | 10 | 100 | 10 | llama-3.1-70b-instruct | 42 | Debugging pilot with the verified negatives; no claim uses it. |
+| pilot | `results/pilot/scores.jsonl` | pilot (seed 1) | 10 | 100 | 10 | llama-3.1-70b-instruct | 42 | Debugging pilot: the discarded pilot's explanations re-scored with the verified negatives; no claim uses it. |
 | main | `results/main/scores.jsonl` | main (seed 0) | 200 | 2002 | 12 | llama-3.1-70b-instruct | 42 | Every pre-registered hypothesis (H1–H4) and every exploratory analysis. |
 | retest | `results/main/scores_retest.jsonl` | reliability (seed 2, inside main) | 50 | 502 | 12 | llama-3.1-70b-instruct | 43 | Reliability: the same explanations and contexts, a new batch shuffle. |
 | altscorer | `results/main/scores_altscorer.jsonl` | reliability (seed 2, inside main) | 50 | 502 | 12 | llama-3.3-70b-instruct | 42 | Reliability: the same explanations and contexts, a different scorer model. |
 
-Each run scores every explanation source of its latents on the same test contexts. The main and pilot runs also generated the Exp 2 explanations (Llama-3.1-70B); the two reliability runs re-score the main run's explanations of 50 of its latents. Which OpenRouter providers served each run is in [reports/reliability.md](reports/reliability.md).
+Each run scores every explanation source of its latents on the same test contexts. The main run and the first (discarded) pilot also generated the Exp 2 explanations (Llama-3.1-70B); the second pilot re-scored the first pilot's explanations, and the two reliability runs re-score the main run's explanations of 50 of its latents. LLM calls and cost, read from the run logs: main 21220 calls (US$6.78, the Exp 2 explanations included); the two pilot runs together 2060 (US$0.64); retest and altscorer together 10040 (US$2.03). Which OpenRouter providers served each run is in [reports/reliability.md](reports/reliability.md).
 
 ## Pipeline: how the code runs
 
@@ -576,7 +574,7 @@ Fixed seeds:
 
 ## Next steps
 
-Drawn from the paper's limitations (§6):
+Mostly drawn from the paper's limitations (§6); the item on choosing H comes from §5, and the last item is a further extension:
 
 - [ ] Re-score with a provider that still serves Llama-3.1-70B-Instruct and check that the main numbers hold (the DeepInfra endpoint used is gone).
 - [ ] Other SAEs and subject models, and a scorer from another model family.

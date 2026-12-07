@@ -138,7 +138,7 @@ Fixed seeds:
 
 ## Next steps
 
-Drawn from the paper's limitations (§6):
+Mostly drawn from the paper's limitations (§6); the item on choosing H comes from §5, and the last item is a further extension:
 
 - [ ] Re-score with a provider that still serves Llama-3.1-70B-Instruct and check that the main numbers hold (the DeepInfra endpoint used is gone).
 - [ ] Other SAEs and subject models, and a scorer from another model family.

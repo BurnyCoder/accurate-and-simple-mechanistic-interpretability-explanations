@@ -39,6 +39,8 @@ No network was trained in this project. These are the models it uses.
 | Llama-3.1-70B-Instruct ([Llama Team 2024](https://arxiv.org/abs/2407.21783)) | Detection scorer and Exp 2 explainer | 70B decoder-only transformer | Pretraining + instruction tuning | — | Via OpenRouter, pinned to DeepInfra (fp8 per [OpenRouter](https://openrouter.ai/api/v1/models/meta-llama/llama-3.1-70b-instruct/endpoints), checked 2026-10-31; no longer listed on 2026-11-22), temperature 0; the explainer and scorer model of Paulo et al. (their App. F states 4-bit quantization for its experiments) |
 | Llama-3.3-70B-Instruct | Alternative scorer (reliability) | 70B decoder-only transformer | Pretraining + instruction tuning | — | OpenRouter default routing, so several providers served it ([reliability](reliability.md)) |
 
+## Key terms
+
 {{include:templates_static/glossary.md}}
 
 ## Learnings

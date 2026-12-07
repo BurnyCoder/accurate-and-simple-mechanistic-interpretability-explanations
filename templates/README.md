@@ -112,7 +112,7 @@ Everything was pre-registered in [PREREG.md](PREREG.md) before any results exist
 
 - Compared with **plain detection scoring**, the new score prefers explanations that are {{H4.length_reduction:.0%}} shorter and gives up only {{H4.j_loss_argmaxJ_minus_argmaxS.mean:.3f}} accuracy (J) when picking the best explanation per feature. That is the intended trade.
 - Compared with the **"just pick the shortest" baseline**, it keeps much more accuracy ({{H4.argmaxS_minus_argminL.mean:.3f}} higher J). Brevity alone is not what it rewards.
-- The **random-explanation control** scores about zero under both J and S ({{by_condition.random.s_mean:.3f}}), so being short cannot rescue an unrelated explanation.
+- The **random-explanation control** scores about zero under both J ({{by_condition.random.j_mean:+.3f}}) and S ({{by_condition.random.s_mean:.3f}}) on all {{design.n_test}} test contexts (the table's held-out halves give {{scoreboard.rows.always_random.s.mean:.3f}}), so being short cannot rescue an unrelated explanation.
 - **Where it did not work as hoped:** at the pre-registered strength (H = 20) the score pushes, on average, all the way to ~2-word labels. In the post-hoc sweep, ~10-word explanations only draw level at H = 40 and have a higher but not significantly higher mean at H = 80, so a much weaker penalty is needed if descriptive explanations are wanted.
 - **Ablation:** setting H = ∞ removes the length factor and leaves max(J, 0), plain detection scoring clipped at 0, under which the longest (~40-word) explanations have the highest mean.
 
@@ -205,10 +205,10 @@ Details: [docs/methodology.md](docs/methodology.md), [PREREG.md](PREREG.md) (inc
 
 ## Run matrix
 
-Nothing is trained. Every run is an inference run: an LLM writes explanations (Exp 2, in the main and pilot runs) and scores them, and every analysis recomputes from the stored predictions.
+Nothing is trained. Every run is an inference run: an LLM writes explanations (Exp 2, in the main run and the first pilot) and scores them, and every analysis recomputes from the stored predictions.
 
 {{table:run_matrix}}
 
-Each run scores every explanation source of its latents on the same test contexts. The main and pilot runs also generated the Exp 2 explanations (Llama-3.1-70B); the two reliability runs re-score the main run's explanations of {{design.n_reliability}} of its latents. Which OpenRouter providers served each run is in [reports/reliability.md](reports/reliability.md).
+Each run scores every explanation source of its latents on the same test contexts. The main run and the first (discarded) pilot also generated the Exp 2 explanations (Llama-3.1-70B); the second pilot re-scored the first pilot's explanations, and the two reliability runs re-score the main run's explanations of {{design.n_reliability}} of its latents. LLM calls and cost, read from the run logs: main {{api_usage.score.calls}} calls (US${{api_usage.score.cost_usd:.2f}}, the Exp 2 explanations included); the two pilot runs together {{pilot.api_usage.score.calls}} (US${{pilot.api_usage.score.cost_usd:.2f}}); retest and altscorer together {{api_usage.reliability.calls}} (US${{api_usage.reliability.cost_usd:.2f}}). Which OpenRouter providers served each run is in [reports/reliability.md](reports/reliability.md).
 
 {{include:templates_static/README_body.md}}
