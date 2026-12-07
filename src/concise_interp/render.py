@@ -145,7 +145,7 @@ def table_scoreboard(numbers: dict) -> str:
 RUN_PURPOSE = {
     "pilot_discarded": "Debugging pilot with Neuronpedia's zero-activation rows as negatives; discarded once they turned out "
                        "to be near-duplicates (PREREG deviation 2).",
-    "pilot": "Debugging pilot with the verified negatives; no claim uses it.",
+    "pilot": "Debugging pilot: the discarded pilot's explanations re-scored with the verified negatives; no claim uses it.",
     "main": "Every pre-registered hypothesis (H1–H4) and every exploratory analysis.",
     "retest": "Reliability: the same explanations and contexts, a new batch shuffle.",
     "altscorer": "Reliability: the same explanations and contexts, a different scorer model."}
@@ -229,15 +229,21 @@ def render(template: str, numbers: dict) -> str:
     return PLACEHOLDER.sub(fill, template)
 
 
-def render_all(sample: str = "main") -> list[Path]:
-    """templates/<path> -> <path> for every template file (README.md, paper/, reports/)."""
+def load_numbers(sample: str = "main") -> dict:
+    """The sample's numbers.json, plus the pilot runs' own numbers under "pilot" and "pilot_discarded"."""
     numbers = json.loads((config.RESULTS_DIR / sample / "numbers.json").read_text())
-    # The pilot report and the paper's appendix cite the (debugging-only) pilot runs' own numbers,
-    # including the discarded first run that was seen before PREREG deviation 2.
+    # The pilot report, the paper's appendix and the README's run matrix cite the (debugging-only)
+    # pilot runs' own numbers, including the discarded first run that was seen before PREREG deviation 2.
     for key, folder in (("pilot", "pilot"), ("pilot_discarded", "pilot_discarded_old_negatives")):
         path = config.RESULTS_DIR / folder / "numbers.json"
         if path.exists():
             numbers[key] = json.loads(path.read_text())
+    return numbers
+
+
+def render_all(sample: str = "main") -> list[Path]:
+    """templates/<path> -> <path> for every template file (README.md, paper/, reports/)."""
+    numbers = load_numbers(sample)
     written = []
     for tpl in sorted((config.ROOT / "templates").rglob("*.md")):
         target = config.ROOT / tpl.relative_to(config.ROOT / "templates")
