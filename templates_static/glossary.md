@@ -1,5 +1,3 @@
-## Key terms
-
 | Term | Meaning | In plain words |
 |---|---|---|
 | SAE latent / feature | One unit of a sparse autoencoder trained on a model's internal activations. | A "detector" inside the model that switches on for some pattern in text. |
